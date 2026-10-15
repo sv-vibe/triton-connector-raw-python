@@ -1,0 +1,19 @@
+[project]
+name = "triton-connector-raw-python"
+version = "0.1.0"
+description = "Protocol-based Redis Streams to Triton inference worker"
+requires-python = ">=3.12"
+dependencies = ["triton-contracts", "redis>=5.2,<7", "tritonclient[grpc]>=2.56,<3", "numpy>=1.26,<3", "pydantic>=2.10,<3", "loguru>=0.7,<1", "msgpack>=1,<2", "httpx>=0.27,<1", "psutil>=6,<8", "prometheus-client>=0.21,<1", "PyYAML>=6,<7"]
+
+[project.scripts]
+triton-connector = "triton_connector.bootstrap.cli:main"
+
+[tool.uv.sources]
+triton-contracts = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/triton_connector"]

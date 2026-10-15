@@ -1,0 +1,121 @@
+[project]
+name = "triton-connector-workspace"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = []
+
+[tool.uv]
+package = false
+conflicts = [[{ extra = "triton-25-03" }, { extra = "triton-26-09" }]]
+
+[project.optional-dependencies]
+triton-25-03 = ["tritonclient[grpc]==2.56.*"]
+triton-26-09 = ["tritonclient[grpc]==2.73.*"]
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+triton-contracts = { workspace = true }
+triton-connector-raw-python = { workspace = true }
+triton-deploy-tools = { workspace = true }
+
+[dependency-groups]
+dev = [
+  "triton-contracts", "triton-connector-raw-python", "triton-deploy-tools",
+  "ruff", "mypy", "pyright", "vulture", "import-linter", "pre-commit",
+  "pytest", "pytest-asyncio", "pytest-cov", "hypothesis",
+  "types-PyYAML", "types-psutil", "types-requests", "types-tqdm",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["ALL"]
+# Formatter/docstring conflicts and the established project exception for inline errors.
+ignore = ["COM812", "ISC001", "D203", "D213", "EM", "TRY003", "CPY001"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101", "D", "INP001", "PLR2004", "SLF001"]
+
+[tool.ruff.lint.flake8-type-checking]
+runtime-evaluated-base-classes = ["pydantic.BaseModel"]
+
+[tool.ruff.format]
+docstring-code-format = true
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unused_configs = true
+files = ["packages"]
+exclude = ["/tests/"]
+explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = ["tritonclient.*", "msgpack.*"]
+ignore_missing_imports = true
+
+[tool.pyright]
+pythonVersion = "3.12"
+typeCheckingMode = "strict"
+include = ["packages"]
+exclude = ["**/tests", "**/__pycache__"]
+venvPath = "."
+venv = ".venv"
+reportMissingTypeStubs = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests", "packages"]
+addopts = ["--strict-markers", "--strict-config", "--import-mode=importlib", "-m", "not integration and not gpu"]
+asyncio_mode = "auto"
+markers = ["integration: real external service", "gpu: real Triton/DALI GPU execution", "benchmark: performance measurement", "slow: extended workload"]
+
+[tool.vulture]
+paths = ["packages"]
+exclude = ["*/tests/*"]
+min_confidence = 80
+
+[tool.importlinter]
+root_packages = ["triton_contracts", "triton_connector", "triton_deploy_tools"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+id = "runtime-layers"
+name = "Runtime inward dependencies"
+type = "layers"
+layers = ["triton_connector.bootstrap", "triton_connector.adapters", "triton_connector.application", "triton_connector.policy", "triton_contracts"]
+
+[[tool.importlinter.contracts]]
+id = "runtime-no-tools"
+name = "Runtime never imports deployment tooling or old framework"
+type = "forbidden"
+source_modules = ["triton_connector", "triton_contracts"]
+forbidden_modules = ["triton_deploy_tools"]
+
+[[tool.importlinter.contracts]]
+id = "inner-no-sdk"
+name = "Inner modules cannot import infrastructure SDKs"
+type = "forbidden"
+source_modules = ["triton_contracts", "triton_connector.policy", "triton_connector.application"]
+forbidden_modules = [
+  "redis", "tritonclient", "httpx", "cv2", "msgpack", "numpy", "requests", "aiohttp", "grpc",
+  "socket", "http", "urllib", "sqlite3", "subprocess", "ftplib", "smtplib", "imaplib", "poplib", "ssl",
+  "shutil", "tempfile", "glob", "dbm", "shelve", "multiprocessing",
+]
+
+[[tool.importlinter.contracts]]
+id = "runtime-no-export-sdks"
+name = "Export and visualization SDKs belong only to deployment tools"
+type = "forbidden"
+source_modules = ["triton_connector", "triton_contracts"]
+forbidden_modules = [
+  "torch", "torchvision", "onnx", "onnxruntime", "ultralytics", "fiftyone",
+  "tensorrt", "tensorflow", "keras", "jax",
+]
+
+
+# The dotted external nvidia.dali namespace is enforced by scripts/check_architecture.py.

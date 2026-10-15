@@ -1,0 +1,42 @@
+# Use TRITON_CONNECTOR_REDIS_URL for credentials in deployed environments.
+redis_url: redis://localhost:6379/0
+input_stream: images
+output_stream: predictions
+metrics_stream: metrics
+group: inference
+consumer: worker-1
+component: image-inference
+models:
+  detector:
+    name: detector_worker
+    endpoint: localhost:8001
+    kind: detection
+    input_name: INPUT_IMAGE
+    input_shape: [1, -1]
+    output_name: OUTPUT_DETECTIONS
+    max_batch_size: 0
+    labels: {0: person, 1: vehicle}
+  classifier:
+    name: classifier_worker
+    endpoint: localhost:8001
+    kind: classification
+    input_name: INPUT_IMAGE
+    input_shape: [1, -1]
+    output_name: OUTPUT_CLASSIFICATION
+    max_batch_size: 0
+    classification_logits: true
+routing:
+  default_targets: [detector]
+  metadata_key: camera_id
+  metadata_routes:
+    entrance: [detector, classifier]
+worker:
+  recent_window_ms: 30000
+  max_wait_ms: 1800000
+  max_pending: 100000
+  max_images: 8
+  max_inferences: 16
+metrics:
+  interval_s: 5
+  triton_metrics_urls:
+    local: http://localhost:8002/metrics

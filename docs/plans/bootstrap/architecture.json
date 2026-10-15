@@ -1,0 +1,269 @@
+{
+  "schema_version": 1,
+  "task": "Initialize Redis-to-Triton Python worker and migrate deployment tooling",
+  "scope": [
+    "packages",
+    "pyproject.toml",
+    "uv.lock",
+    "tests",
+    "docs",
+    "scripts",
+    "examples",
+    ".github",
+    ".pre-commit-config.yaml",
+    "README.md",
+    "AGENTS.md",
+    ".gitignore",
+    ".python-version"
+  ],
+  "impact": "modules",
+  "rules": "Inward dependencies and explicit effect ownership; runtime must not depend on deployment tooling or typed_flow. Custom event types implement protocols without inheriting a framework base.",
+  "modules": [
+    {
+      "id": "contracts",
+      "path": "packages/triton-contracts/src/triton_contracts",
+      "responsibility": "Own image-source, model-specification, prediction and metric value contracts.",
+      "interface": "Structural event and adapter protocols; binary-safe result types; versioned model manifests with optional complete wire input/output shapes. Encoded input supports one flat JPEG or an explicit singleton batch axis; configured Triton batching remains independently validated.",
+      "layer": "Contracts",
+      "allowed_dependencies": [
+        "Python standard library",
+        "Pydantic"
+      ],
+      "forbidden_dependencies": [
+        "triton_connector",
+        "triton_deploy_tools",
+        "Redis",
+        "Triton SDK",
+        "Torch"
+      ],
+      "effects": "None.",
+      "change": "add",
+      "contracts": [
+        "dependency-boundaries"
+      ]
+    },
+    {
+      "id": "policy",
+      "path": "packages/triton-connector/src/triton_connector/policy",
+      "responsibility": "Own recent-window priority, expiry, capacity eviction, routing decisions and bounded metric aggregation.",
+      "interface": "Clock-driven scheduler decisions, immutable routing snapshots and complete per-image outcomes.",
+      "layer": "Policy",
+      "allowed_dependencies": [
+        "triton_contracts",
+        "Python standard library"
+      ],
+      "forbidden_dependencies": [
+        "triton_connector.adapters",
+        "triton_connector.bootstrap",
+        "Redis",
+        "Triton SDK",
+        "filesystem IO"
+      ],
+      "effects": "None; time and loaded records are supplied.",
+      "change": "add",
+      "contracts": [
+        "dependency-boundaries"
+      ]
+    },
+    {
+      "id": "application",
+      "path": "packages/triton-connector/src/triton_connector/application",
+      "responsibility": "Coordinate bounded concurrent inference, side-state updates, recovery and metric collection.",
+      "interface": "Async run/shutdown with injected source, state, image-loader, inference and outcome-sink ports.",
+      "layer": "Application",
+      "allowed_dependencies": [
+        "triton_contracts",
+        "triton_connector.policy",
+        "Python standard library",
+        "Pydantic configuration",
+        "Loguru diagnostics"
+      ],
+      "forbidden_dependencies": [
+        "triton_connector.adapters",
+        "triton_connector.bootstrap",
+        "Redis",
+        "Triton SDK",
+        "triton_deploy_tools"
+      ],
+      "effects": "Orchestrate tasks and supplied clocks; network/storage effects only through injected ports; diagnostic logging through Loguru.",
+      "change": "add",
+      "contracts": [
+        "dependency-boundaries"
+      ]
+    },
+    {
+      "id": "adapters",
+      "path": "packages/triton-connector/src/triton_connector/adapters",
+      "responsibility": "Implement binary Redis transport, owner-aware recovery and commit, file IO, Triton gRPC, result decoding and metrics polling.",
+      "interface": "Ports defined by contracts/application; validate opaque SDK data and manifest shapes at adapter boundaries; reshape only the physical JPEG singleton axis, without changing output prediction semantics.",
+      "layer": "Adapters",
+      "allowed_dependencies": [
+        "triton_contracts",
+        "triton_connector.application",
+        "Redis",
+        "Triton SDK",
+        "NumPy",
+        "HTTP client",
+        "MessagePack",
+        "triton_connector.policy metrics accumulator"
+      ],
+      "forbidden_dependencies": [
+        "triton_deploy_tools",
+        "typed_flow",
+        "triton_connector.bootstrap"
+      ],
+      "effects": "Own Redis, HTTP/gRPC and filesystem effects; close task-owned resources.",
+      "change": "add",
+      "contracts": [
+        "dependency-boundaries"
+      ]
+    },
+    {
+      "id": "bootstrap",
+      "path": "packages/triton-connector/src/triton_connector/bootstrap",
+      "responsibility": "Load validated configuration and plugins, compose adapters and expose worker/inspection CLI.",
+      "interface": "run, validate-config and inspect-output commands plus Python embedding API.",
+      "layer": "Composition",
+      "allowed_dependencies": [
+        "triton_connector.application",
+        "triton_connector.adapters",
+        "triton_connector.policy",
+        "triton_contracts"
+      ],
+      "forbidden_dependencies": [
+        "triton_deploy_tools",
+        "typed_flow"
+      ],
+      "effects": "Own process lifecycle, signal handling and plugin imports.",
+      "change": "add",
+      "contracts": [
+        "dependency-boundaries"
+      ]
+    },
+    {
+      "id": "deployment",
+      "path": "packages/triton-deploy-tools/src/triton_deploy_tools",
+      "responsibility": "Port model export, repository generation, DALI ensembles, comparisons, benchmark and stream-test utilities.",
+      "interface": "triton-deploy-tools CLI and Python API with 26.09/25.03 compatibility profiles; generated DALI uses a physical JPEG batch axis and manifests preserve unbatched Nx6/[C] public outputs.",
+      "layer": "Tools",
+      "allowed_dependencies": [
+        "triton_contracts",
+        "Optional export/inference/visualization SDKs",
+        "triton_connector public API only in pipeline testing adapters"
+      ],
+      "forbidden_dependencies": [
+        "typed_flow",
+        "old triton_redis_connector package",
+        "triton_connector internal modules"
+      ],
+      "effects": "Own model artifact IO, export subprocesses, model-management requests and benchmark clients; no import-time effects.",
+      "change": "add",
+      "contracts": [
+        "dependency-boundaries"
+      ]
+    },
+    {
+      "id": "verification",
+      "path": "scripts",
+      "responsibility": "Enforce dependency/effect boundaries and run portable checks with explicit results.",
+      "interface": "Read-only quality runner, AST dependency scanner, offline documentation checker and negative tests.",
+      "layer": "Development tooling",
+      "allowed_dependencies": [
+        "Python standard library",
+        "Declared project check executables"
+      ],
+      "forbidden_dependencies": [
+        "Application startup or external service mutation"
+      ],
+      "effects": "Read source/configuration and spawn explicit check commands; do not mutate checked source.",
+      "change": "add",
+      "contracts": [
+        "dependency-boundaries"
+      ]
+    }
+  ],
+  "contracts": [
+    {
+      "id": "dependency-boundaries",
+      "path": "pyproject.toml",
+      "status": "planned",
+      "rules": "Enforce inward layers, runtime/tool isolation and contract purity, including external SDK imports; reject direct, transitive, type-only and dynamic forbidden edges.",
+      "check": "architecture"
+    }
+  ],
+  "checks": [
+    {
+      "id": "architecture",
+      "kind": "imports",
+      "command": "uv run --no-sync lint-imports; uv run --no-sync python scripts/check_architecture.py; uv run --no-sync pytest tests/architecture -q",
+      "expectation": "All declared boundaries pass; injected direct, transitive, type-only and dynamic violations fail.",
+      "result": {
+        "status": "passed",
+        "exit_code": 0,
+        "evidence": "docs/evidence/2026-10-15-verification.md"
+      }
+    },
+    {
+      "id": "behavior",
+      "kind": "behavior",
+      "command": "uv run --no-sync pytest -q; matching Python 3.12/client 2.56 and Python 3.13/client 2.73 environments: python -m pytest -q",
+      "expectation": "Priority, aging, expiry, capacity, binary-preservation, routing, aggregation, metrics and migration regressions pass.",
+      "result": {
+        "status": "passed",
+        "exit_code": 0,
+        "evidence": "docs/evidence/2026-10-15-verification.md"
+      }
+    },
+    {
+      "id": "integration",
+      "kind": "behavior",
+      "command": "uv run --no-sync pytest tests/integration/test_adapters_redis.py -m integration -q; each matching client environment: RUN_TRITON_GPU=1 python -m pytest tests/integration/test_triton_profiles.py -m gpu -k PROFILE -q -x",
+      "expectation": "Real isolated Redis verifies owner-aware recovery, atomic outcome/ack and shutdown; real Triton profiles each verify DALI bytes/path inputs, classification/detection and metrics.",
+      "result": {
+        "status": "passed",
+        "exit_code": 0,
+        "evidence": "docs/evidence/2026-10-15-verification.md"
+      }
+    },
+    {
+      "id": "documentation",
+      "kind": "documentation",
+      "command": "uv run --no-sync python scripts/check_docs.py",
+      "expectation": "Local links, examples, CLI/schema references and migration manifest match implementation.",
+      "result": {
+        "status": "passed",
+        "exit_code": 0,
+        "evidence": "docs/evidence/2026-10-15-verification.md"
+      }
+    },
+    {
+      "id": "quality",
+      "kind": "behavior",
+      "command": "uv run --no-sync python scripts/check_quality.py",
+      "expectation": "Format, Ruff ALL, strict mypy/Pyright, Vulture, lock, architecture and portable behavior checks pass.",
+      "result": {
+        "status": "passed",
+        "exit_code": 0,
+        "evidence": "docs/evidence/2026-10-15-verification.md"
+      }
+    },
+    {
+      "id": "packaging",
+      "kind": "behavior",
+      "command": "uv build --all-packages --out-dir TEMP; reinstall final wheels in an isolated environment outside source and run CLI/import/resource/binary-codec smoke checks",
+      "expectation": "All sdists/wheels build and installed CLIs/templates work without heavy optional ML SDKs.",
+      "result": {
+        "status": "passed",
+        "exit_code": 0,
+        "evidence": "docs/evidence/2026-10-15-verification.md"
+      }
+    }
+  ],
+  "documentation": "Russian README; English protocol, architecture, extension, deployment-profile and migration documentation; dated verification evidence.",
+  "review": {
+    "status": "accepted",
+    "reviewer": "Independent runtime/architecture and tools/architecture reviewers; parent integration reconciliation",
+    "evidence": "docs/evidence/2026-10-15-verification.md",
+    "reconciliation": "Reviewed the complete newly added workspace: three packages, all migration destinations/inventory, root configuration/CI/checks, tests, examples, documentation and dated evidence. No unrelated staged or unstaged changes existed. Runtime R1-R6/A1 and tools T1-T6 findings were corrected and independently rechecked; final live precision-v2 suites passed on both matching profiles. Import/effect ownership remains inward, with opaque SDK effects confined to adapters/tools."
+  }
+}

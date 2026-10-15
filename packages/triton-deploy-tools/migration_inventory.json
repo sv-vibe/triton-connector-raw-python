@@ -1,0 +1,582 @@
+{
+  "source_repository": "https://github.com/BuckanovNikita/triton-redis-connector",
+  "source_revision": "3aef6ea5a0e4067250fab670a1afea558f4561bb",
+  "files": [
+    {
+      "source": "packages/triton_model_tools/README.md",
+      "source_sha256": "86ef0c727d91dd32ea2d9454ebe248214f88a42d77353c2fb516cee685058deb",
+      "destination": "docs/migration.md",
+      "disposition": "Replaced package prose with this migration guide and workspace deployment documentation."
+    },
+    {
+      "source": "packages/triton_model_tools/pyproject.toml",
+      "source_sha256": "e1aafdd6286b0ffd45ba364f37c76661b0df3fc84a2455b9ce3ad2ae9782d77d",
+      "destination": "packages/triton-deploy-tools/pyproject.toml",
+      "disposition": "Merged into one src-layout distribution; heavy SDKs are optional extras."
+    },
+    {
+      "source": "packages/triton_model_tools/tests/conftest.py",
+      "source_sha256": "7b1bd6d6b2c28cefe84eb1b0879fe8df13b41a48c5cbf52e5777299afe69c94a",
+      "destination": "packages/triton-deploy-tools/tests/conftest.py",
+      "disposition": "Preserved tests, adapted import/wire contracts and explicit infrastructure prerequisites."
+    },
+    {
+      "source": "packages/triton_model_tools/tests/integration/__init__.py",
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "destination": "packages/triton-deploy-tools/tests/integration/__init__.py",
+      "disposition": "Preserved tests, adapted import/wire contracts and explicit infrastructure prerequisites."
+    },
+    {
+      "source": "packages/triton_model_tools/tests/integration/conftest.py",
+      "source_sha256": "b5f78f1eae178d27e7b947ef6881171f4cee275e8ced17962bf656e9edba6213",
+      "destination": "packages/triton-deploy-tools/tests/integration/conftest.py",
+      "disposition": "Preserved tests, adapted import/wire contracts and explicit infrastructure prerequisites."
+    },
+    {
+      "source": "packages/triton_model_tools/tests/integration/test_generated_config.py",
+      "source_sha256": "ff3b5366e6ce9ad35744b4f492f14a0e2689c6835a98f75918edef7f9fef832f",
+      "destination": "packages/triton-deploy-tools/tests/integration/test_generated_config.py",
+      "disposition": "Preserved tests, adapted import/wire contracts and explicit infrastructure prerequisites."
+    },
+    {
+      "source": "packages/triton_model_tools/tests/test_benchmark.py",
+      "source_sha256": "88fdce2e20e6d90394e9df3fecbe5380e14e2bd360fd15453d3467104cfb3ce0",
+      "destination": "packages/triton-deploy-tools/tests/test_benchmark.py",
+      "disposition": "Preserved tests, adapted import/wire contracts and explicit infrastructure prerequisites."
+    },
+    {
+      "source": "packages/triton_model_tools/tests/test_cli.py",
+      "source_sha256": "9aa16239c29198878fab2604a4bfeea380d813fefd00a61d73e6a2323f3e3c76",
+      "destination": "packages/triton-deploy-tools/tests/test_cli.py",
+      "disposition": "Preserved tests, adapted import/wire contracts and explicit infrastructure prerequisites."
+    },
+    {
+      "source": "packages/triton_model_tools/tests/test_comparison.py",
+      "source_sha256": "3e9c76ac16bdd9ee8538daf7896ed017ea5d105847be307568e5a732d9a5fdfa",
+      "destination": "packages/triton-deploy-tools/tests/test_comparison.py",
+      "disposition": "Preserved tests, adapted import/wire contracts and explicit infrastructure prerequisites."
+    },
+    {
+      "source": "packages/triton_model_tools/tests/test_convert.py",
+      "source_sha256": "776c8f56940c163b7012382d363564f226159cd6631eb66564b3da4d76e74cb4",
+      "destination": "packages/triton-deploy-tools/tests/test_convert.py",
+      "disposition": "Preserved tests, adapted import/wire contracts and explicit infrastructure prerequisites."
+    },
+    {
+      "source": "packages/triton_model_tools/tests/test_dali.py",
+      "source_sha256": "c76c4270497dcd060037e61c7efb2066af072cb220e0cd7ecb3d3afda82c7558",
+      "destination": "packages/triton-deploy-tools/tests/test_dali.py",
+      "disposition": "Preserved tests, adapted import/wire contracts and explicit infrastructure prerequisites."
+    },
+    {
+      "source": "packages/triton_model_tools/tests/test_detailed_postprocessing.py",
+      "source_sha256": "f0f6607df758e7dde325644c09f10e8686ec3d1da9c6fa8864244f2b6774d293",
+      "destination": "packages/triton-deploy-tools/tests/test_detailed_postprocessing.py",
+      "disposition": "Preserved tests, adapted import/wire contracts and explicit infrastructure prerequisites."
+    },
+    {
+      "source": "packages/triton_model_tools/tests/test_detection_io.py",
+      "source_sha256": "9f88bee014df330e6aa6fef7fd677b883c2e44f75baf7d3ebe128d65a79ff1c1",
+      "destination": "packages/triton-deploy-tools/tests/test_detection_io.py",
+      "disposition": "Preserved tests, adapted import/wire contracts and explicit infrastructure prerequisites."
+    },
+    {
+      "source": "packages/triton_model_tools/tests/test_dynamic_batching_drift.py",
+      "source_sha256": "a4ce3cc2f902c0070b761f86800586e294d422b841196971c51c1ca9896c151f",
+      "destination": "packages/triton-deploy-tools/tests/test_dynamic_batching_drift.py",
+      "disposition": "Preserved tests, adapted import/wire contracts and explicit infrastructure prerequisites."
+    },
+    {
+      "source": "packages/triton_model_tools/tests/test_e2e_test.py",
+      "source_sha256": "2460ad639e78ae1f6d1fe7955b02257bb145bf03691b5b24b885182baa3a717b",
+      "destination": "packages/triton-deploy-tools/tests/test_e2e_test.py",
+      "disposition": "Preserved tests, adapted import/wire contracts and explicit infrastructure prerequisites."
+    },
+    {
+      "source": "packages/triton_model_tools/tests/test_error_paths.py",
+      "source_sha256": "bbe0aabaf9cc109f602a46b91eac98a201f60187edb43fe6311ed166f19bc186",
+      "destination": "packages/triton-deploy-tools/tests/test_error_paths.py",
+      "disposition": "Preserved tests, adapted import/wire contracts and explicit infrastructure prerequisites."
+    },
+    {
+      "source": "packages/triton_model_tools/tests/test_exporter.py",
+      "source_sha256": "b879de03bcedec94ec586b257f0e399761f20b53e5f97c57d38b5a82d5d1e8db",
+      "destination": "packages/triton-deploy-tools/tests/test_exporter.py",
+      "disposition": "Preserved tests, adapted import/wire contracts and explicit infrastructure prerequisites."
+    },
+    {
+      "source": "packages/triton_model_tools/tests/test_fiftyone_export.py",
+      "source_sha256": "882d107b5d5119639329df878ec52f974248789e6365feba81a70183d8a3aa47",
+      "destination": "packages/triton-deploy-tools/tests/test_fiftyone_export.py",
+      "disposition": "Preserved tests, adapted import/wire contracts and explicit infrastructure prerequisites."
+    },
+    {
+      "source": "packages/triton_model_tools/tests/test_folder_inference.py",
+      "source_sha256": "05264326f9bdaf406d94bb1021d37abc0dacf8fc893497a19e527a9845c2eb37",
+      "destination": "packages/triton-deploy-tools/tests/test_folder_inference.py",
+      "disposition": "Preserved tests, adapted import/wire contracts and explicit infrastructure prerequisites."
+    },
+    {
+      "source": "packages/triton_model_tools/tests/test_inference.py",
+      "source_sha256": "dfdddb323aca2b84f69820f1c35b45928ffcb4246d448396f7d48196042e7d5a",
+      "destination": "packages/triton-deploy-tools/tests/test_inference.py",
+      "disposition": "Preserved tests, adapted import/wire contracts and explicit infrastructure prerequisites."
+    },
+    {
+      "source": "packages/triton_model_tools/tests/test_model_drift.py",
+      "source_sha256": "bf58283bfdb1e04caf79d8a57dd3870fa88c69f6e1990c45b3332547cf981a85",
+      "destination": "packages/triton-deploy-tools/tests/test_model_drift.py",
+      "disposition": "Preserved tests, adapted import/wire contracts and explicit infrastructure prerequisites."
+    },
+    {
+      "source": "packages/triton_model_tools/tests/test_nms.py",
+      "source_sha256": "04b898bfefa2e62affebfa8201f1d65b3dde4f6283198572ab779cc8b4f5adc1",
+      "destination": "packages/triton-deploy-tools/tests/test_nms.py",
+      "disposition": "Preserved tests, adapted import/wire contracts and explicit infrastructure prerequisites."
+    },
+    {
+      "source": "packages/triton_model_tools/tests/test_pipeline_drift_vs_ultralytics.py",
+      "source_sha256": "65eb7fc5fd53985d3c70c037dea6f336ee36d790788d1e78d1ed4ebde8da2f5c",
+      "destination": "packages/triton-deploy-tools/tests/test_pipeline_drift_vs_ultralytics.py",
+      "disposition": "Preserved tests, adapted import/wire contracts and explicit infrastructure prerequisites."
+    },
+    {
+      "source": "packages/triton_model_tools/tests/test_pipeline_perf.py",
+      "source_sha256": "45bb761e9199afcc09e075a7651fc1d557cdb079ac6f8ccd50f993fa8d071e9a",
+      "destination": "packages/triton-deploy-tools/tests/test_pipeline_perf.py",
+      "disposition": "Preserved tests, adapted import/wire contracts and explicit infrastructure prerequisites."
+    },
+    {
+      "source": "packages/triton_model_tools/tests/test_preprocessing_verify.py",
+      "source_sha256": "c3914ebd5a6c92cf56c5b07d29d3b4d3dd50cb4111ae1d9749a154de8e6ce120",
+      "destination": "packages/triton-deploy-tools/tests/test_preprocessing_verify.py",
+      "disposition": "Preserved tests, adapted import/wire contracts and explicit infrastructure prerequisites."
+    },
+    {
+      "source": "packages/triton_model_tools/tests/test_repository.py",
+      "source_sha256": "5d4b844bae9b58e1ed26c584734f6251313ce393faa915ee8e042b37ba472008",
+      "destination": "packages/triton-deploy-tools/tests/test_repository.py",
+      "disposition": "Preserved tests, adapted import/wire contracts and explicit infrastructure prerequisites."
+    },
+    {
+      "source": "packages/triton_model_tools/tests/test_stream_populator.py",
+      "source_sha256": "ff058e1d51ae5fddb014c0e1220c2059a37e1b679949b6965b239775759a1a8d",
+      "destination": "packages/triton-deploy-tools/tests/test_stream_populator.py",
+      "disposition": "Preserved tests, adapted import/wire contracts and explicit infrastructure prerequisites."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/__init__.py",
+      "source_sha256": "10880f0ebdaa67314aa4e8ada5dcd86bf05a1f6bfab407669ee912b9cf2a6c7a",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/__init__.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/__main__.py",
+      "source_sha256": "ddfb2bcb931033330fb145f7a2101455c13170af409f063c836a9f76188be441",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/__main__.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/api.py",
+      "source_sha256": "e442b870e2f3f83ecc6559f39b921af041355df98ce761612c9ce742a2d4798b",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/api.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/benchmarks/__init__.py",
+      "source_sha256": "8ca6be262e457c6ad933bcdc1ecca051491c5ad9c5a96eb9d66539d9722a6de6",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/benchmarks/__init__.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/benchmarks/benchmark.py",
+      "source_sha256": "58bcd51f3f30a1f0c4d61a4fe714a8ee68473989a83a2a67c83b9f6dcb45b96b",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/benchmarks/benchmark.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/benchmarks/comparison.py",
+      "source_sha256": "7a0ec20c7f1c998376e95509da3dffc70c06c4259316f151a2f0199cd8e1d834",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/benchmarks/comparison.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/benchmarks/fiftyone_export.py",
+      "source_sha256": "9ec610cf394391b90aa27d53f31509f6ad4553d6df8b11c25bf68adeb67ad09f",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/benchmarks/fiftyone_export.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/benchmarks/pipeline_benchmark.py",
+      "source_sha256": "6dbb3211327cb726070a26cb9b097a9124d52d576eaf63eb0eb0faac27fe1363",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/benchmarks/pipeline_benchmark.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/benchmarks/stats.py",
+      "source_sha256": "03bb7072b0939a27a73f742349557bc0da415c53900c66bd10f307f897ee4d3a",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/benchmarks/stats.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/cli/__init__.py",
+      "source_sha256": "ac1b1b3e827e05274c96ff1ec487a8e8fbb1f36084c8016cfbc731a5c6d2ceff",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/cli/__init__.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/cli/_types.py",
+      "source_sha256": "51ba36526570078d507a5e7649ef40482b8c25dd88c24433cdf04810bd7f6d89",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/cli/_types.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/cli/benchmark.py",
+      "source_sha256": "b0f78ad067dae7db4c4cd58daa9e2c49aee0bb18217bf91d4ad1e9fcc32ce564",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/cli/benchmark.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/cli/compare_folders.py",
+      "source_sha256": "52edc7bab00d3322db022c9cd27ac6b58a7f2096cb2244f9d4482d3070b46767",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/cli/compare_folders.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/cli/compare_visual.py",
+      "source_sha256": "de3346779e6b9644a859a05f32c0b8fc9556606b41e5581ca34ca0384c5ad06e",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/cli/compare_visual.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/cli/convert.py",
+      "source_sha256": "67b7c4195d19e9178c6849f3ece0f13e9c847e6ddb3fffe9dfc8c8f66627ad17",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/cli/convert.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/cli/e2e_test.py",
+      "source_sha256": "880de1110f4dc4a405c698969fa74b87174c873a5ca6b677bdb7b257e5cc5295",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/cli/e2e_test.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/cli/infer.py",
+      "source_sha256": "1441859fcd964c123d3a0632ecd448cc732367f075ddb76ddce636144829847d",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/cli/infer.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/cli/predict.py",
+      "source_sha256": "7c8d2e9a371b1dc23a2bed1f7d1fb63301eae9ec6eebd45a2b320f1cd07f99cf",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/cli/predict.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/export/__init__.py",
+      "source_sha256": "a2666f0f441b38de7481dca640fbf019496047267fb3e0e57fd5f02749db9d02",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/export/__init__.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/export/classification_exporter.py",
+      "source_sha256": "7948107e2f62c14349fbc09f9a06567a989a405945e5d546514ece90d5ad58db",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/export/classification_exporter.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/export/converter.py",
+      "source_sha256": "6c4eec9c2d3d8a415d4f87497fffb245c8e2ed488a47da3f787464c830e9483c",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/export/converter.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/export/dali.py",
+      "source_sha256": "f9c63ed506f734c7c9b8e58b222756f2a95cdea9d22e36043b0c924f8fed42ab",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/export/dali.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/export/exporter.py",
+      "source_sha256": "140c0410585b00847d4d4cd6030b38104ea5756781d41fa0ba4711896c977a52",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/export/exporter.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/export/nms.py",
+      "source_sha256": "87436b65c59bfd5adf28eb4f868af32864e335fe4c870af309399debc65edba5",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/export/nms.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/export/repository.py",
+      "source_sha256": "333626061d6a40cfa883b087acbd02081eeb5fb8c492777b7f8e973d26c9994c",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/export/repository.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/export/rescale.py",
+      "source_sha256": "335db548a4ae401ca768ab1b2f4bc0638709249b2df37590df80381ecbe82c5f",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/export/rescale.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/export/scripts/nms_postprocess.py",
+      "source_sha256": "ef8d20f1834468d247b44d4a95eaf071bb5a3e0a1d51adf7b6cac3abc67ec10e",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/export/scripts/nms_postprocess.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/export/scripts/rescale_postprocess.py",
+      "source_sha256": "fee8be224159965e9e0b2aab1e4a763058d8c23a2790df60d33f3d55b3197d72",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/export/scripts/rescale_postprocess.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/export/templates/dali_preprocess.py.j2",
+      "source_sha256": "68347ac3f2106aee18d4a30bc88bb4851e265aee506e1ce2ad2e087fdcf4b1c1",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/export/templates/dali_preprocess.py.j2",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/export/validate.py",
+      "source_sha256": "c2f10b035d0898a612c1ab098306c29eb603d7a224ec8017225ffa37cf55adea",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/export/validate.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/inference/__init__.py",
+      "source_sha256": "51387b3998111250cd2a68fe9a6088a8ffc7e6611551329c3da9ebcba3db2d37",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/inference/__init__.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/inference/_folder_inference_common.py",
+      "source_sha256": "e15fcab9ce96146a069e713658deaef28557a61ee80794ef84ef7c05ef92979e",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/inference/_folder_inference_common.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/inference/classification_bridge.py",
+      "source_sha256": "070ff26c1b54d5c89cefbd3df594bf9aed429245f926e8c6c78b3a1e8c49c1b6",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/inference/classification_bridge.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/inference/client.py",
+      "source_sha256": "64d437bb4750c44de06f7bf2f8c86ce21fae8af7704a7acaf33732bf5d733711",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/inference/client.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/inference/detection_io.py",
+      "source_sha256": "0874be35df07626449f04246e228262245ca07b8c036c599593d0ff88d3aa7c0",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/inference/detection_io.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/inference/folder_inference.py",
+      "source_sha256": "1bf36b350dc6c4afd992694fd9a81b81ec6cf935c7ae03b4f6f9a8e4e1cf3325",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/inference/folder_inference.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/inference/local_folder_inference.py",
+      "source_sha256": "bf1353e529f4e76147eaaf02148e34805f1cee8d8115eb2fa55eacd19a1f46d0",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/inference/local_folder_inference.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/inference/onnx_inference.py",
+      "source_sha256": "23ff75ccd4fcd8d738a430fa5c97e2619e1cd77f5cb0587e4caa25364762cfb8",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/inference/onnx_inference.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/inference/predict.py",
+      "source_sha256": "9d84ff55f230eaa066cc0ed343904cf1cfdc202906042cf0c5664b653091caba",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/inference/predict.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/inference/yolo_bridge.py",
+      "source_sha256": "b021c2a73bc74f01fdc24126838611bcbe0dc784ab2741b90622a534acdf803f",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/inference/yolo_bridge.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/models/__init__.py",
+      "source_sha256": "d7ee5f4e8b15585fc1ca38059857172b9286a6614699a7691fd0de7d70b27507",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/models/__init__.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/models/classification.py",
+      "source_sha256": "ebe150399c3774dce91584ee15d41a99e6c312bfc2d2d1adf7aca4d6c552a40e",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/models/classification.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/models/constants.py",
+      "source_sha256": "608ec4ab2a85d7325ff03669f8b93ad1327bdcf316522736d7dd8fd83577fc9e",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/models/constants.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/models/default_models.yaml",
+      "source_sha256": "6043ef395bb4d8622e6352331197e60fc7d4f9539475e89f8854813e98394c9c",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/models/default_models.yaml",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/models/detection.py",
+      "source_sha256": "116cc3315e3fddfde67a72ed62a757a9e60b33fc381299cc9be51edcb0771b01",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/models/detection.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/models/registry.py",
+      "source_sha256": "d7735a6a7876fea5deee1a509bdccadd3818a851223c48617b7bccb5a710e002",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/models/registry.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/py.typed",
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/py.typed",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/templates/config.pbtxt.j2",
+      "source_sha256": "a981f4b45d3670582862c6da78f63a65b752682a156eb9c63d35a59f8d3e43b6",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/templates/config.pbtxt.j2",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/testing/__init__.py",
+      "source_sha256": "6c93296a053372597461685a4e2859d32fec7b6048b37816a039de83699af2d5",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/testing/__init__.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/testing/e2e_test.py",
+      "source_sha256": "1048a886bd2265497c625e4f58e4dcea01520c4804f53e87b466432b3e5f2617",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/testing/e2e_test.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/testing/generators.py",
+      "source_sha256": "7a5ad44b2ca508ec94fe58bfa689e0770eba4be53e8d4a4b248f40c4f57e16af",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/testing/generators.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/testing/preprocessing_verify.py",
+      "source_sha256": "a17043f1e965b1d4cef04efcad94b9190d21d265c5643f121821f3b7a99c619a",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/testing/preprocessing_verify.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/testing/stream_populator.py",
+      "source_sha256": "cee9c4fa7f254c0457010045aac36a32c51dfcb0cd60bc05f4a07c60b4a5eb93",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/testing/stream_populator.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_model_tools/triton_model_tools/triton_config.py",
+      "source_sha256": "dcf82745eff9de5c54437b72d9efbed2b163d05768bdcfa32a8d8cd8743c3d76",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/triton_config.py",
+      "disposition": "Migrated with renamed imports and local SDK/framework boundaries."
+    },
+    {
+      "source": "packages/triton_shared_models/README.md",
+      "source_sha256": "26a879e8b5139b8557d8858db5055a43ba4b8d3cefdf81efd2265c8c44d69d45",
+      "destination": "docs/migration.md",
+      "disposition": "Replaced package prose with this migration guide and workspace deployment documentation."
+    },
+    {
+      "source": "packages/triton_shared_models/pyproject.toml",
+      "source_sha256": "304a777cbb65b741b359d952ac1fe9ac95545a7b0e14388881e47842cc1a185a",
+      "destination": "packages/triton-deploy-tools/pyproject.toml",
+      "disposition": "Merged into one src-layout distribution; heavy SDKs are optional extras."
+    },
+    {
+      "source": "packages/triton_shared_models/tests/__init__.py",
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "destination": "packages/triton-deploy-tools/tests",
+      "disposition": "Empty package marker; behavioral algorithms remain covered by migrated tooling tests."
+    },
+    {
+      "source": "packages/triton_shared_models/triton_shared_models/__init__.py",
+      "source_sha256": "89b0941dfb000fec3b9c865dbfa5bfe00ebc65f7b1b7c675a7c69ca17c58dc41",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/_algorithms/__init__.py",
+      "disposition": "Internalized lightweight model/pre/postprocessing algorithm; NumPy replaces Torch-only geometry."
+    },
+    {
+      "source": "packages/triton_shared_models/triton_shared_models/classification/__init__.py",
+      "source_sha256": "a5a75a0106d092b06f97a0f0852ff23d563991f5e15a7e40745532031071361c",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/_algorithms/classification/__init__.py",
+      "disposition": "Internalized lightweight model/pre/postprocessing algorithm; NumPy replaces Torch-only geometry."
+    },
+    {
+      "source": "packages/triton_shared_models/triton_shared_models/classification/models.py",
+      "source_sha256": "98a02d2332068df3c75fd93258fee0fbf1a58641df631b208cb7e077a4db0690",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/_algorithms/classification/models.py",
+      "disposition": "Internalized lightweight model/pre/postprocessing algorithm; NumPy replaces Torch-only geometry."
+    },
+    {
+      "source": "packages/triton_shared_models/triton_shared_models/classification/postprocessing.py",
+      "source_sha256": "7ca3f43bb333b54c28b4ff50442d84e4611c466041edd4293d5236017fbb2d89",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/_algorithms/classification/postprocessing.py",
+      "disposition": "Internalized lightweight model/pre/postprocessing algorithm; NumPy replaces Torch-only geometry."
+    },
+    {
+      "source": "packages/triton_shared_models/triton_shared_models/classification/preprocessing.py",
+      "source_sha256": "f50a8cacf96f36a4d54313fba24416b513a68ace26429608b6f948d7aa1e5798",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/_algorithms/classification/preprocessing.py",
+      "disposition": "Internalized lightweight model/pre/postprocessing algorithm; NumPy replaces Torch-only geometry."
+    },
+    {
+      "source": "packages/triton_shared_models/triton_shared_models/detection/__init__.py",
+      "source_sha256": "1e114de1f7e2538d20fa81a9673f0e8c169c44ea1dfd828cc9424023e4e61421",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/_algorithms/detection/__init__.py",
+      "disposition": "Internalized lightweight model/pre/postprocessing algorithm; NumPy replaces Torch-only geometry."
+    },
+    {
+      "source": "packages/triton_shared_models/triton_shared_models/detection/models.py",
+      "source_sha256": "a524e26af90ab3ba970a31347f8face646810bc707fca16eff2d16d32327ed2b",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/_algorithms/detection/models.py",
+      "disposition": "Internalized lightweight model/pre/postprocessing algorithm; NumPy replaces Torch-only geometry."
+    },
+    {
+      "source": "packages/triton_shared_models/triton_shared_models/detection/postprocessing.py",
+      "source_sha256": "50b7efcc1b5665bbc2a50bd4018f6aa1763f748d33a6fa7f65187cdf12e18c97",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/_algorithms/detection/postprocessing.py",
+      "disposition": "Internalized lightweight model/pre/postprocessing algorithm; NumPy replaces Torch-only geometry."
+    },
+    {
+      "source": "packages/triton_shared_models/triton_shared_models/detection/preprocessing.py",
+      "source_sha256": "c3ab9fb28dd060745c181f8b9d61e527d32fbac5dccb081eaa03305eb58f03d0",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/_algorithms/detection/preprocessing.py",
+      "disposition": "Internalized lightweight model/pre/postprocessing algorithm; NumPy replaces Torch-only geometry."
+    },
+    {
+      "source": "packages/triton_shared_models/triton_shared_models/nms.py",
+      "source_sha256": "88b6222c07ba3685f44afb3c3f288f1db9dad6859209b324cf2066908ef95227",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/_algorithms/nms.py",
+      "disposition": "Internalized lightweight model/pre/postprocessing algorithm; NumPy replaces Torch-only geometry."
+    },
+    {
+      "source": "packages/triton_shared_models/triton_shared_models/py.typed",
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/_algorithms/py.typed",
+      "disposition": "Internalized lightweight model/pre/postprocessing algorithm; NumPy replaces Torch-only geometry."
+    },
+    {
+      "source": "packages/triton_shared_models/triton_shared_models/triton_types.py",
+      "source_sha256": "16cbc55437d6a94a6c87dd08f3ec75b6838ac0ba41ef654471dbcd76bdce313e",
+      "destination": "packages/triton-deploy-tools/src/triton_deploy_tools/_algorithms/triton_types.py",
+      "disposition": "Internalized lightweight model/pre/postprocessing algorithm; NumPy replaces Torch-only geometry."
+    }
+  ]
+}

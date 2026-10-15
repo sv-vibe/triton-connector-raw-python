@@ -1,0 +1,25 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "triton-deploy-tools"
+version = "0.1.0"
+description = "Model export, Triton repository generation and inference verification"
+requires-python = ">=3.12"
+dependencies = ["triton-contracts", "pydantic>=2.12,<3", "loguru>=0.7,<1", "jinja2>=3.1,<4", "numpy>=1.26,<3", "Pillow>=10.4,<13", "opencv-python-headless>=4.10,<5", "redis>=5.2,<6", "tqdm>=4.66,<5", "PyYAML>=6,<7"]
+
+[project.optional-dependencies]
+pipeline = ["triton-connector-raw-python"]
+export = ["ultralytics>=8.4.32,<9", "onnx>=1.17,<2"]
+onnx = ["onnxruntime>=1.19,<2", "onnx>=1.17,<2"]
+inference = ["tritonclient[grpc]>=2.56,<3"]
+visualization = ["fiftyone>=1.14"]
+dali = ["nvidia-dali-cuda130>=2.0"]
+
+[project.scripts]
+triton-deploy-tools = "triton_deploy_tools.__main__:main"
+triton-model-tools = "triton_deploy_tools.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/triton_deploy_tools"]

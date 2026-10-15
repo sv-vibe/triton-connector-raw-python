@@ -1,0 +1,55 @@
+name: Workspace checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  portable:
+    name: Python ${{ matrix.python }} / Triton client ${{ matrix.profile }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12', '3.13']
+        profile: [triton-25-03, triton-26-09]
+        exclude:
+          # Client 2.56 requires NumPy 1.x; use its Python 3.12 wheels.
+          - python: '3.13'
+            profile: triton-25-03
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          python-version: ${{ matrix.python }}
+      - name: Install base workspace and one client profile
+        run: uv sync --locked --dev --extra '${{ matrix.profile }}' --python '${{ matrix.python }}'
+      - name: Run portable quality gates
+        run: uv run --no-sync python scripts/check_quality.py
+      - name: Build workspace wheels
+        run: uv build --all-packages
+
+  redis:
+    name: Real Redis transport integration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          python-version: '3.12'
+      - name: Install Redis executable for isolated fixture processes
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends redis-server
+          redis-server --version
+      - run: uv sync --locked --dev --python '3.12'
+      - name: Run real Redis integration with task-owned socket servers
+        run: uv run --no-sync pytest tests/integration/test_adapters_redis.py -m integration -q
+
+# GPU/DALI profile acceptance needs an explicitly provisioned GPU runner and model
+# fixtures. Portable/client matrix and Redis jobs do not establish GPU acceptance.

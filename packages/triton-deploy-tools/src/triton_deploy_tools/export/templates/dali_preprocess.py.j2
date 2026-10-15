@@ -1,0 +1,59 @@
+import nvidia.dali.fn as fn
+import nvidia.dali.math as dmath
+import nvidia.dali.types as types
+from nvidia.dali.pipeline import pipeline_def
+from nvidia.dali.plugin.triton import autoserialize
+
+
+@autoserialize
+@pipeline_def(batch_size=1, num_threads=4, device_id=0)
+def pipe():
+    encoded = fn.external_source(device="cpu", name="INPUT_0")
+    images = fn.decoders.image(encoded, device="mixed", output_type=types.BGR, affine={{ decoder_affine }})
+
+    shapes = fn.peek_image_shape(encoded)
+    orig_h = fn.slice(shapes, 0, 1, axes=[0], normalized_anchor=False, normalized_shape=False)
+    orig_w = fn.slice(shapes, 1, 1, axes=[0], normalized_anchor=False, normalized_shape=False)
+
+    target_h = {{ target_h }}
+    target_w = {{ target_w }}
+
+    # Match Python float precision before half-even resize rounding. FP32 can
+    # move exact half-pixels across the rounding boundary (e.g. 909 x 2304).
+    scale_h = target_h / fn.cast(orig_h, dtype=types.FLOAT64)
+    scale_w = target_w / fn.cast(orig_w, dtype=types.FLOAT64)
+    scale = dmath.min(scale_h, scale_w)
+
+    # Match Python round() including halfway-to-even dimensions.
+    raw_h = fn.cast(orig_h, dtype=types.FLOAT64) * scale
+    raw_w = fn.cast(orig_w, dtype=types.FLOAT64) * scale
+    floor_h = dmath.floor(raw_h)
+    floor_w = dmath.floor(raw_w)
+    half_h = raw_h - floor_h
+    half_w = raw_w - floor_w
+    odd_h = floor_h - 2 * dmath.floor(floor_h / 2)
+    odd_w = floor_w - 2 * dmath.floor(floor_w / 2)
+    new_h = fn.cast(floor_h + ((half_h > 0.5) | ((half_h == 0.5) & (odd_h == 1))), dtype=types.INT32)
+    new_w = fn.cast(floor_w + ((half_w > 0.5) | ((half_w == 0.5) & (odd_w == 1))), dtype=types.INT32)
+    resized = fn.resize(images, resize_x=fn.cast(new_w, dtype=types.FLOAT), resize_y=fn.cast(new_h, dtype=types.FLOAT),
+                        interp_type=types.INTERP_LINEAR, antialias=False)
+    pad_top = fn.cast(dmath.floor((target_h - new_h) / 2), dtype=types.INT32)
+    pad_left = fn.cast(dmath.floor((target_w - new_w) / 2), dtype=types.INT32)
+    # Negative absolute anchors pad precisely on both sides, without enlarging the image.
+    padded = fn.slice(
+        resized, fn.cat(-pad_top, -pad_left, axis=0), [target_h, target_w], axes=[0, 1],
+        normalized_anchor=False, normalized_shape=False, out_of_bounds_policy="pad", fill_values={{ pad_value }},
+    )
+
+    rgb = fn.color_space_conversion(padded, image_type=types.BGR, output_type=types.RGB)
+
+    normalized = fn.crop_mirror_normalize(
+        rgb,
+        mean=[0.0, 0.0, 0.0],
+        std=[{{ normalize_div }}, {{ normalize_div }}, {{ normalize_div }}],
+        output_layout="{{ output_layout }}",
+        dtype=types.FLOAT,
+    )
+
+    # DALI supplies the physical singleton batch axis at the backend boundary.
+    return normalized
