@@ -9,7 +9,7 @@ from redis.asyncio import Redis
 from redis.exceptions import ResponseError
 from triton_connector.adapters.events import OutcomeCodec
 from triton_connector.adapters.redis import RedisMetricSink, RedisStateSource, RedisStreamTransport, binary_client
-from triton_contracts.errors import OwnershipLost, PermanentError
+from triton_contracts.errors import OwnershipLost, PermanentError, RetryableError
 from triton_contracts.events import Metric, Outcome, RawMessage, StateUpdate
 
 pytestmark = pytest.mark.integration
@@ -322,3 +322,17 @@ async def test_commit_retry_after_lost_response_is_success_without_duplicate_out
     assert await redis_client.xlen("results") == 1
     assert (await redis_client.xpending("images", "workers"))["pending"] == 0
     await worker.close()
+
+
+async def test_metric_pipeline_preserves_many_entries_and_recovers_after_wrongtype(redis_client: Redis) -> None:
+    sink = RedisMetricSink(binary_client(redis_client), "pipeline-metrics", pipeline_size=7)
+    metrics = [Metric("worker", "duration", 1_800_000_000_000 + index, float(index)) for index in range(31)]
+    await redis_client.set("pipeline-metrics", "wrong type")
+    with pytest.raises(RetryableError, match="WRONGTYPE"):
+        await sink.write(metrics)
+    await redis_client.delete("pipeline-metrics")
+    await sink.write(metrics)
+    rows = await redis_client.xrange("pipeline-metrics")
+    assert len(rows) == len(metrics)
+    assert [float(fields[b"value"]) for _, fields in rows] == [metric.value for metric in metrics]
+    assert all(set(fields) == {b"component", b"measure", b"ts", b"value"} for _, fields in rows)

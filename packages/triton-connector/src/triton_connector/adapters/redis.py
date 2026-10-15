@@ -2,7 +2,7 @@
 
 import asyncio
 from collections.abc import Iterable, Sequence
-from typing import Protocol, cast
+from typing import Protocol, Self, cast
 from uuid import uuid4
 
 from redis.exceptions import ConnectionError as RedisConnectionError
@@ -14,12 +14,33 @@ from triton_contracts.events import MessageRef, Metric, Outcome, RawMessage, Sta
 from triton_connector.adapters.events import OutcomeCodec, mapping_value, unpack_value
 
 
+class RedisPipeline(Protocol):
+    """Typed nontransactional pipeline boundary; buffers commands until execute."""
+
+    def execute_command(self, *args: object) -> Self:
+        """Queue one command without network IO."""
+        ...
+
+    async def execute(self) -> object:
+        """Send queued commands, raising on any Redis error."""
+        ...
+
+    async def reset(self) -> None:
+        """Release pipeline buffers and connection, including after cancellation."""
+        ...
+
+
 class RedisClient(Protocol):
     """Small typed boundary around redis-py's heterogeneous command responses."""
 
     async def execute_command(self, *args: object, **options: object) -> object:
         """Execute one Redis command with binary responses."""
         ...
+
+    def pipeline(self, *, transaction: bool) -> RedisPipeline:
+        """Create an independently owned command pipeline."""
+        del transaction
+        raise NotImplementedError
 
     async def aclose(self) -> None:
         """Close an owned client."""
@@ -407,27 +428,39 @@ class RedisStateSource(_RedisBoundary):
 class RedisMetricSink(_RedisBoundary):
     """Publish exactly four numeric metric fields per stream entry."""
 
-    def __init__(self, client: RedisClient, stream: str, *, own_client: bool = False) -> None:
-        """Configure bounded behavior and explicit resource ownership."""
+    def __init__(self, client: RedisClient, stream: str, *, pipeline_size: int = 256, own_client: bool = False) -> None:
+        """Configure a positive bound on commands per Redis round trip."""
         super().__init__(client, own_client=own_client)
+        if pipeline_size < 1:
+            raise ValueError("pipeline_size must be positive")
         self.stream = stream
+        self.pipeline_size = pipeline_size
 
     async def write(self, metrics: Sequence[Metric]) -> None:
-        """Append metrics; callers retain buffered data on failure."""
-        for metric in metrics:
+        """Append bounded groups; callers retain their buffer on partial failure.
+
+        As with sequential writes, retries after an ambiguous failure may duplicate
+        already accepted metrics. No image/inference requests use this pipeline.
+        """
+        for offset in range(0, len(metrics), self.pipeline_size):
+            pipeline = self.client.pipeline(transaction=False)
             try:
-                await self.command(
-                    "XADD",
-                    self.stream,
-                    "*",
-                    "component",
-                    metric.component,
-                    "measure",
-                    metric.measure,
-                    "ts",
-                    metric.ts,
-                    "value",
-                    repr(metric.value),
-                )
+                for metric in metrics[offset : offset + self.pipeline_size]:
+                    pipeline.execute_command(
+                        "XADD",
+                        self.stream,
+                        "*",
+                        "component",
+                        metric.component,
+                        "measure",
+                        metric.measure,
+                        "ts",
+                        metric.ts,
+                        "value",
+                        repr(metric.value),
+                    )
+                await pipeline.execute()
             except RedisError as error:
                 raise RetryableError(str(error)) from error
+            finally:
+                await pipeline.reset()

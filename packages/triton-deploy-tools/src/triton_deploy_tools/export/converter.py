@@ -23,6 +23,8 @@ def convert_model(  # noqa: PLR0913
     enable_dynamic_batching: bool = True,
     max_batch_size: int = 8,
     preferred_batch_size: list[int] | None = None,
+    max_queue_delay_microseconds: int = 0,
+    instance_count: int = 1,
     trt_acceleration: bool = False,
 ) -> list[Path]:
     """Convert a YOLO .pt model to Triton repository format.
@@ -40,6 +42,8 @@ def convert_model(  # noqa: PLR0913
         enable_dynamic_batching: Enable Triton dynamic batching.
         max_batch_size: Maximum batch size for dynamic batching.
         preferred_batch_size: Preferred batch sizes for dynamic batching scheduler.
+        max_queue_delay_microseconds: Maximum server-side batch formation delay.
+        instance_count: Number of inference model instances.
         trt_acceleration: Enable TensorRT execution accelerator for ONNX models.
 
     Returns:
@@ -90,5 +94,7 @@ def convert_model(  # noqa: PLR0913
         enable_dynamic_batching=enable_dynamic_batching,
         max_batch_size=max_batch_size,
         preferred_batch_size=preferred_batch_size,
+        max_queue_delay_microseconds=max_queue_delay_microseconds,
+        instance_count=instance_count,
         trt_acceleration=trt_acceleration,
     )

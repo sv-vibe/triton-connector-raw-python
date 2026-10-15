@@ -14,8 +14,26 @@ from triton_deploy_tools.export.exporter import (
 from triton_deploy_tools.models import (
     EXPORT_FORMAT_TO_FILENAME,
     ExportFormat,
+    TritonDataType,
+    TritonTensorSpec,
     YoloModelVariant,
 )
+
+
+@pytest.fixture(autouse=True)
+def _mock_engine_inspection() -> object:
+    def inspect(
+        path: Path, *, max_batch_size: int, image_shape: tuple[int, int, int]
+    ) -> tuple[bytes, list[TritonTensorSpec], list[TritonTensorSpec]]:
+        batch = -1 if max_batch_size else 1
+        return (
+            path.read_bytes(),
+            [TritonTensorSpec(name="images", data_type=TritonDataType.TYPE_FP32, dims=[batch, *image_shape])],
+            [TritonTensorSpec(name="output0", data_type=TritonDataType.TYPE_FP32, dims=[batch, -1, -1])],
+        )
+
+    with patch("triton_deploy_tools.export.exporter.inspect_tensorrt_model", side_effect=inspect):
+        yield
 
 
 def _make_variant(
@@ -60,8 +78,8 @@ class TestExportOnnx:
             from triton_deploy_tools.models import TritonDataType, TritonTensorSpec  # noqa: PLC0415 - lazy command/SDK loading preserves optional integrations
 
             mock_inspect.return_value = (
-                [TritonTensorSpec(name="images", data_type=TritonDataType.TYPE_FP16, dims=[1, 3, 640, 640])],
-                [TritonTensorSpec(name="output0", data_type=TritonDataType.TYPE_FP16, dims=[1, 300, 6])],
+                [TritonTensorSpec(name="images", data_type=TritonDataType.TYPE_FP16, dims=[-1, 3, 640, 640])],
+                [TritonTensorSpec(name="output0", data_type=TritonDataType.TYPE_FP16, dims=[-1, 300, 6])],
             )
             _export_onnx(variant, repo_root, half=True)
 
@@ -84,8 +102,8 @@ class TestExportOnnx:
             from triton_deploy_tools.models import TritonDataType, TritonTensorSpec  # noqa: PLC0415 - lazy command/SDK loading preserves optional integrations
 
             mock_inspect.return_value = (
-                [TritonTensorSpec(name="images", data_type=TritonDataType.TYPE_FP32, dims=[1, 3, 640, 640])],
-                [TritonTensorSpec(name="output0", data_type=TritonDataType.TYPE_FP32, dims=[1, 300, 6])],
+                [TritonTensorSpec(name="images", data_type=TritonDataType.TYPE_FP32, dims=[-1, 3, 640, 640])],
+                [TritonTensorSpec(name="output0", data_type=TritonDataType.TYPE_FP32, dims=[-1, 300, 6])],
             )
             _export_onnx(variant, repo_root)
 
@@ -161,11 +179,21 @@ class TestExportTensorrt:
         export_dir = tmp_path / "exports"
         mock_yolo_cls = _make_mock_yolo(export_dir, ".engine")
 
-        with patch("triton_deploy_tools.export.exporter.YOLO", mock_yolo_cls):
+        with (
+            patch("triton_deploy_tools.export.exporter.YOLO", mock_yolo_cls),
+            patch(
+                "triton_deploy_tools.export.exporter.inspect_tensorrt_model",
+                return_value=(
+                    b"engine",
+                    [TritonTensorSpec(name="images", data_type=TritonDataType.TYPE_FP32, dims=[-1, 3, 640, 640])],
+                    [TritonTensorSpec(name="output0", data_type=TritonDataType.TYPE_FP32, dims=[-1, 300, 6])],
+                ),
+            ),
+        ):
             model_dir = _export_tensorrt(variant, repo_root)
 
         config_text = (model_dir / "config.pbtxt").read_text()
-        assert "-1, 6" in config_text
+        assert "300, 6" in config_text
         assert "max_batch_size: 8" in config_text
 
     def test_non_end2end_variant_has_default_output_dims(self, tmp_path: Path) -> None:
@@ -227,8 +255,8 @@ class TestExportModel:
             from triton_deploy_tools.models import TritonDataType, TritonTensorSpec  # noqa: PLC0415 - lazy command/SDK loading preserves optional integrations
 
             mock_inspect.return_value = (
-                [TritonTensorSpec(name="images", data_type=TritonDataType.TYPE_FP32, dims=[1, 3, 640, 640])],
-                [TritonTensorSpec(name="output0", data_type=TritonDataType.TYPE_FP32, dims=[1, 300, 6])],
+                [TritonTensorSpec(name="images", data_type=TritonDataType.TYPE_FP32, dims=[-1, 3, 640, 640])],
+                [TritonTensorSpec(name="output0", data_type=TritonDataType.TYPE_FP32, dims=[-1, 300, 6])],
             )
             return export_model(variant, repo_root, fmt=fmt)  # type: ignore[arg-type]
 

@@ -23,6 +23,12 @@ def build_parser(subparsers: SubParsers) -> None:
     parser.add_argument("--num-classes", type=int, default=1000)
     parser.add_argument("--inference-input", default=None)
     parser.add_argument("--inference-output", default=None)
+    parser.add_argument("--dali-num-threads", type=int, default=4)
+    parser.add_argument("--dali-prefetch-queue-depth", type=int, default=2)
+    parser.add_argument("--preprocess-instance-count", type=int, default=1)
+    parser.add_argument("--nms-instance-count", type=int, default=1)
+    parser.add_argument("--rescale-instance-count", type=int, default=1)
+    parser.add_argument("--classification-instance-count", type=int, default=1)
     parser.set_defaults(func=run)
 
 
@@ -41,5 +47,11 @@ def run(args: argparse.Namespace) -> None:
         inference_output=args.inference_output,
         half=args.half,
         decoder_affine=args.decoder_affine,
+        dali_num_threads=args.dali_num_threads,
+        dali_prefetch_queue_depth=args.dali_prefetch_queue_depth,
+        preprocess_instance_count=args.preprocess_instance_count,
+        nms_instance_count=args.nms_instance_count,
+        rescale_instance_count=args.rescale_instance_count,
+        classification_instance_count=args.classification_instance_count,
     )
     logger.info("Worker manifest: {}", args.repository_root / manifest.name / "manifest.json")

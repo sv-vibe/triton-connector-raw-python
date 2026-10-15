@@ -1,0 +1,213 @@
+{
+  "schema_version": 1,
+  "task": "Configurable sustained throughput with Triton-only dynamic batching",
+  "scope": [
+    "packages/triton-connector",
+    "packages/triton-deploy-tools",
+    "tests",
+    "scripts",
+    "examples",
+    "docs",
+    "README.md"
+  ],
+  "impact": "modules",
+  "rules": "Inward dependencies and explicit effect ownership; runtime must not depend on deployment tooling or typed_flow. Custom event types implement protocols without inheriting a framework base.",
+  "modules": [
+    {
+      "id": "adapters",
+      "path": "packages/triton-connector/src/triton_connector/adapters",
+      "responsibility": "Implement binary Redis transport, owner-aware recovery and commit, file IO, Triton gRPC, result decoding and metrics polling.",
+      "interface": "Preserve metric fields and per-image inference ports; write metrics through bounded Redis pipelines with failures propagated to the existing retry buffer.",
+      "layer": "Adapters",
+      "allowed_dependencies": [
+        "triton_contracts",
+        "triton_connector.application",
+        "Redis",
+        "Triton SDK",
+        "NumPy",
+        "HTTP client",
+        "MessagePack",
+        "triton_connector.policy metrics accumulator"
+      ],
+      "forbidden_dependencies": [
+        "triton_deploy_tools",
+        "typed_flow",
+        "triton_connector.bootstrap"
+      ],
+      "effects": "Own Redis, HTTP/gRPC and filesystem effects; close task-owned resources.",
+      "change": "modify",
+      "contracts": [
+        "dependency-boundaries"
+      ]
+    },
+    {
+      "id": "bootstrap",
+      "path": "packages/triton-connector/src/triton_connector/bootstrap",
+      "responsibility": "Load validated configuration and plugins, compose adapters and expose worker/inspection CLI.",
+      "interface": "Add validated metric pipeline capacity; preserve all previous configuration defaults and plugin contracts.",
+      "layer": "Composition",
+      "allowed_dependencies": [
+        "triton_connector.application",
+        "triton_connector.adapters",
+        "triton_connector.policy",
+        "triton_contracts"
+      ],
+      "forbidden_dependencies": [
+        "triton_deploy_tools",
+        "typed_flow"
+      ],
+      "effects": "Own process lifecycle, signal handling and plugin imports.",
+      "change": "modify",
+      "contracts": [
+        "dependency-boundaries"
+      ]
+    },
+    {
+      "id": "deployment",
+      "path": "packages/triton-deploy-tools/src/triton_deploy_tools",
+      "responsibility": "Port model export, repository generation, DALI ensembles, comparisons, benchmark and stream-test utilities.",
+      "interface": "Validated server-only performance settings, single-image ensemble, FP32/FP16 exports, sustained benchmark with explicit admission accounting, parity gate, and bounded tuning search. Heavy SDKs remain optional and tool-owned.",
+      "layer": "Tools",
+      "allowed_dependencies": [
+        "triton_contracts",
+        "Optional export/inference/visualization SDKs",
+        "triton_connector public API only in pipeline testing adapters"
+      ],
+      "forbidden_dependencies": [
+        "typed_flow",
+        "old triton_redis_connector package",
+        "triton_connector internal modules"
+      ],
+      "effects": "Own model artifact IO, export subprocesses, model-management requests and benchmark clients; no import-time effects.",
+      "change": "modify",
+      "contracts": [
+        "dependency-boundaries"
+      ]
+    },
+    {
+      "id": "reference-runner",
+      "path": "scripts/benchmark_reference.py",
+      "change": "add",
+      "responsibility": "Own portable task-local reference trial lifecycle and connect serving candidates, worker concurrency, parity and sustained-load search.",
+      "interface": "Explicit paths/configuration/profile and executable overrides; emits reproducible trial evidence and cleans task-owned services. Single image per request.",
+      "layer": "Development tooling",
+      "allowed_dependencies": [
+        "Python standard library",
+        "triton_deploy_tools public configuration/benchmark APIs",
+        "triton_connector.api",
+        "Optional Triton SDK at an explicit boundary"
+      ],
+      "forbidden_dependencies": [
+        "Shared service mutation",
+        "triton_connector internal modules",
+        "Import-time startup"
+      ],
+      "effects": "Own temporary model repository, isolated Redis and labeled Triton processes; no production deployment.",
+      "contracts": [
+        "reference-boundaries"
+      ]
+    }
+  ],
+  "contracts": [
+    {
+      "id": "dependency-boundaries",
+      "path": "pyproject.toml",
+      "status": "existing",
+      "rules": "Enforce inward layers, runtime/tool isolation and contract purity, including external SDK imports; reject direct, transitive, type-only and dynamic forbidden edges.",
+      "check": "architecture"
+    },
+    {
+      "id": "reference-boundaries",
+      "path": "tests/architecture/test_reference_boundaries.py",
+      "status": "planned",
+      "rules": "Reference runner may own test infrastructure and consume runtime public api; reject internal runtime imports including type-only and dynamic edges.",
+      "check": "architecture"
+    }
+  ],
+  "checks": [
+    {
+      "id": "architecture",
+      "kind": "imports",
+      "command": "uv run --no-sync lint-imports; uv run --no-sync python scripts/check_architecture.py; uv run --no-sync pytest tests/architecture -q",
+      "expectation": "All declared boundaries pass; injected direct, transitive, type-only and dynamic violations fail.",
+      "result": {
+        "status": "passed",
+        "exit_code": 0,
+        "evidence": "docs/evidence/2026-10-16-performance-verification.md"
+      }
+    },
+    {
+      "id": "behavior",
+      "kind": "behavior",
+      "command": "uv run --no-sync pytest -q; matching Python 3.12/client 2.56 and Python 3.13/client 2.73 environments: python -m pytest -q",
+      "expectation": "Priority, aging, expiry, capacity, binary-preservation, routing, aggregation, metrics and migration regressions pass.",
+      "result": {
+        "status": "passed",
+        "exit_code": 0,
+        "evidence": "docs/evidence/2026-10-16-performance-verification.md"
+      }
+    },
+    {
+      "id": "integration",
+      "kind": "behavior",
+      "command": "uv run --no-sync pytest tests/integration/test_adapters_redis.py tests/integration/test_sustained_benchmark.py -m integration -q; each matching client environment: RUN_TRITON_GPU=1 python -m pytest tests/integration/test_triton_profiles.py -m gpu -k PROFILE -q -x",
+      "expectation": "Real isolated Redis verifies recovery, commit and bounded telemetry; composed sustained flow verifies complete singleton accounting; each real Triton profile verifies geometry, FP32/FP16 single-image association and actual inner dynamic batches.",
+      "result": {
+        "status": "passed",
+        "exit_code": 0,
+        "evidence": "docs/evidence/2026-10-16-performance-verification.md"
+      }
+    },
+    {
+      "id": "documentation",
+      "kind": "documentation",
+      "command": "uv run --no-sync python scripts/check_docs.py",
+      "expectation": "Local links, examples, CLI/schema references and migration manifest match implementation.",
+      "result": {
+        "status": "passed",
+        "exit_code": 0,
+        "evidence": "docs/evidence/2026-10-16-performance-verification.md"
+      }
+    },
+    {
+      "id": "quality",
+      "kind": "behavior",
+      "command": "uv run --no-sync python scripts/check_quality.py",
+      "expectation": "Format, Ruff ALL, strict mypy/Pyright, Vulture, lock, architecture and portable behavior checks pass.",
+      "result": {
+        "status": "passed",
+        "exit_code": 0,
+        "evidence": "docs/evidence/2026-10-16-performance-verification.md"
+      }
+    },
+    {
+      "id": "packaging",
+      "kind": "behavior",
+      "command": "uv build --all-packages --out-dir TEMP; reinstall final wheels in an isolated environment outside source and run CLI/import/resource/binary-codec smoke checks",
+      "expectation": "All sdists/wheels build and installed CLIs/templates work without heavy optional ML SDKs.",
+      "result": {
+        "status": "passed",
+        "exit_code": 0,
+        "evidence": "docs/evidence/2026-10-16-performance-verification.md"
+      }
+    },
+    {
+      "id": "performance",
+      "kind": "behavior",
+      "command": "Reference YOLO11s 640 benchmark and FP32/FP16 parity on fixed COCO val2017 images; sustained repetitions on both supported Triton profiles",
+      "expectation": "Complete accounting, observed Triton batches >1, baseline-relative parity gate, at least 10% measured sustainable throughput improvement under configured p99 and memory ceilings on both profiles; no skipped inputs or hidden failures. Disclose time-separated baseline reuse.",
+      "result": {
+        "status": "passed",
+        "exit_code": 0,
+        "evidence": "docs/evidence/2026-10-16-performance-verification.md"
+      }
+    }
+  ],
+  "documentation": "docs/performance.md, Russian README, deployment documentation, examples/performance.yaml and dated evidence; no machine-specific paths in evergreen project docs.",
+  "review": {
+    "status": "accepted",
+    "reviewer": "Independent native core, integrated final, fresh startup-correction and final measurement-evidence reviewers",
+    "evidence": "docs/evidence/2026-10-16-performance-review.md",
+    "reconciliation": "Parent inspected all 54 task-owned modified/added paths: runtime adapters/bootstrap, deployment configuration/export/CLI/benchmark modules, reference script, tests, examples and documentation, including untracked additions. Existing inward contracts and reference-runner negative import checks cover the actual dependency edges. No paths were deleted or renamed; the initially clean workspace has no unrelated changes. Final quality, both real GPU profiles, packaging and scoped passing reference measurements are recorded. All six summaries match immutable raw reports; final independent audit accepted their arithmetic, provenance and stated limits, including the time-separated 25.03 baseline. Task-owned containers and benchmark/Redis processes are stopped."
+  }
+}

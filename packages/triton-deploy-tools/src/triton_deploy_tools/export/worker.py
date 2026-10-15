@@ -77,8 +77,9 @@ def _detection_script(config: DaliPipelineConfig) -> str:
     )
 
 
-def _classification_script(*, decoder_affine: bool) -> str:
-    return """import nvidia.dali.fn as fn
+def _classification_script(config: DaliPipelineConfig) -> str:
+    return (
+        """import nvidia.dali.fn as fn
 import nvidia.dali.math as dmath
 import nvidia.dali.types as types
 from nvidia.dali.pipeline import pipeline_def
@@ -86,7 +87,7 @@ from nvidia.dali.plugin.triton import autoserialize
 
 
 @autoserialize
-@pipeline_def(batch_size=1, num_threads=4, device_id=0)
+@pipeline_def(batch_size=1, num_threads=NUM_THREADS, device_id=0, prefetch_queue_depth=PREFETCH_DEPTH)
 def pipe():
     encoded = fn.external_source(device="cpu", name="INPUT_0")
     image = fn.decoders.image(encoded, device="mixed", output_type=types.RGB, affine=DECODER_AFFINE)
@@ -108,10 +109,13 @@ def pipe():
         cropped, mean=[123.675, 116.28, 103.53], std=[58.395, 57.12, 57.375],
         output_layout="CHW", dtype=types.FLOAT)
     return normalized
-""".replace("DECODER_AFFINE", str(decoder_affine))
+""".replace("DECODER_AFFINE", str(config.decoder_affine))
+        .replace("NUM_THREADS", str(config.num_threads))
+        .replace("PREFETCH_DEPTH", str(config.prefetch_queue_depth))
+    )
 
 
-def build_worker_pipeline(  # noqa: PLR0913
+def build_worker_pipeline(  # noqa: PLR0913, PLR0915 - one ordered repository builder for all worker stages.
     repository_root: Path,
     inference_name: str,
     *,
@@ -124,6 +128,12 @@ def build_worker_pipeline(  # noqa: PLR0913
     inference_output: str | None = None,
     half: bool = False,
     decoder_affine: bool = False,
+    dali_num_threads: int = 4,
+    dali_prefetch_queue_depth: int = 2,
+    preprocess_instance_count: int = 1,
+    nms_instance_count: int = 1,
+    rescale_instance_count: int = 1,
+    classification_instance_count: int = 1,
 ) -> ModelSpec:
     """Write DALI and postprocessing models around an existing exported model.
 
@@ -135,6 +145,15 @@ def build_worker_pipeline(  # noqa: PLR0913
         raise ValueError(f"Unsupported Triton profile: {profile}")
     if min(target_size) <= 0 or num_classes <= 0:
         raise ValueError("Target dimensions and number of classes must be positive")
+    if min(nms_instance_count, rescale_instance_count, classification_instance_count) <= 0:
+        raise ValueError("Postprocessing instance counts must be positive")
+    dali_config = DaliPipelineConfig(
+        target_size=target_size,
+        decoder_affine=decoder_affine,
+        num_threads=dali_num_threads,
+        prefetch_queue_depth=dali_prefetch_queue_depth,
+        instance_count=preprocess_instance_count,
+    )
     preprocess = f"{inference_name}_worker_preprocess"
     name = f"{inference_name}_worker"
     output = "OUTPUT_CLASSIFICATION" if kind == "classification" else "OUTPUT_DETECTIONS"
@@ -157,13 +176,10 @@ def build_worker_pipeline(  # noqa: PLR0913
         inputs=[_tensor("INPUT_0", [1, -1], encoded=True)],
         outputs=preprocessing_outputs,
         instance_kind=TritonInstanceKind.KIND_GPU,
+        instance_count=preprocess_instance_count,
     )
     pre_dir = _write_config(repository_root, preprocessing_config)
-    script = (
-        _classification_script(decoder_affine=decoder_affine)
-        if kind == "classification"
-        else _detection_script(DaliPipelineConfig(target_size=target_size, decoder_affine=decoder_affine))
-    )
+    script = _classification_script(dali_config) if kind == "classification" else _detection_script(dali_config)
     if half:
         script = script.replace("dtype=types.FLOAT,", "dtype=types.FLOAT16,")
         script = script.replace('output_layout="CHW", dtype=types.FLOAT)', 'output_layout="CHW", dtype=types.FLOAT16)')
@@ -181,6 +197,7 @@ def build_worker_pipeline(  # noqa: PLR0913
             inputs=[TritonTensorSpec(name="INPUT_LOGITS", data_type=inference_dtype, dims=[1, num_classes])],
             outputs=[_tensor("OUTPUT_CLASSIFICATION", [num_classes])],
             instance_kind=TritonInstanceKind.KIND_CPU,
+            instance_count=classification_instance_count,
         )
         post_dir = _write_config(repository_root, classification_config)
         (post_dir / "1" / "model.py").write_text(
@@ -206,6 +223,7 @@ def build_worker_pipeline(  # noqa: PLR0913
             outputs=[_tensor("RESCALED_DETECTIONS", [-1, 6])],
             parameters={"squeeze_batch": "true"},
             instance_kind=TritonInstanceKind.KIND_CPU,
+            instance_count=rescale_instance_count,
         )
         rescale_dir = _write_config(repository_root, rescale_config)
         (rescale_dir / "1" / "model.py").write_text(
@@ -214,7 +232,7 @@ def build_worker_pipeline(  # noqa: PLR0913
         rescale_input = "raw"
         if not end2end:
             nms_config = build_nms_model_config(NmsModelConfig()).model_copy(
-                update={"name": f"{inference_name}_worker_nms"},
+                update={"name": f"{inference_name}_worker_nms", "instance_count": nms_instance_count},
             )
             nms_config.inputs[0] = nms_config.inputs[0].model_copy(update={"data_type": inference_dtype})
             nms_dir = _write_config(repository_root, nms_config)

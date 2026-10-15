@@ -66,7 +66,7 @@ def build_parser(subparsers: SubParsers) -> None:
         "--fp16",
         action="store_true",
         default=False,
-        help="Export models in FP16 precision (default: FP32 for ONNX, FP16 for TensorRT)",
+        help="Export models in FP16 precision (default: FP32); use distinct --name values for each precision",
     )
     convert_parser.add_argument(
         "--no-dynamic-batching",
@@ -84,7 +84,7 @@ def build_parser(subparsers: SubParsers) -> None:
         "--preferred-batch-sizes",
         type=str,
         default=None,
-        help="Comma-separated preferred batch sizes for dynamic batching (default: 1,2,4,8)",
+        help="Comma-separated preferred sizes (default: 1,2,4,8 up to maximum); an empty string disables preferences",
     )
     convert_parser.add_argument(
         "--dali-ensemble",
@@ -136,6 +136,13 @@ def build_parser(subparsers: SubParsers) -> None:
         help="IoU threshold for predict verification (default: 0.45)",
     )
     convert_parser.add_argument("--decoder-affine", action="store_true", help="Pin mixed decoder threads to CPU cores")
+    convert_parser.add_argument("--max-queue-delay-microseconds", type=int, default=0)
+    convert_parser.add_argument("--instance-count", type=int, default=1, help="Inner inference model instance count")
+    convert_parser.add_argument("--dali-num-threads", type=int, default=4)
+    convert_parser.add_argument("--dali-prefetch-queue-depth", type=int, default=2)
+    convert_parser.add_argument("--preprocess-instance-count", type=int, default=1)
+    convert_parser.add_argument("--nms-instance-count", type=int, default=1)
+    convert_parser.add_argument("--rescale-instance-count", type=int, default=1)
     convert_parser.set_defaults(func=run)
 
 
@@ -149,6 +156,11 @@ def _generate_postprocess_models(  # noqa: PLR0913
     end2end: bool,
     target_size: tuple[int, int],
     decoder_affine: bool = False,
+    dali_num_threads: int = 4,
+    dali_prefetch_queue_depth: int = 2,
+    preprocess_instance_count: int = 1,
+    nms_instance_count: int = 1,
+    rescale_instance_count: int = 1,
 ) -> None:
     """Generate NMS, rescale, and DALI ensemble models after export."""
     from triton_deploy_tools.export.dali import (  # noqa: PLC0415 - deferred conversion pipeline.
@@ -181,6 +193,7 @@ def _generate_postprocess_models(  # noqa: PLR0913
                 NmsModelConfig(
                     model_name=nms_model_name,
                     input_data_type=contract.output_tensor.data_type,
+                    instance_count=nms_instance_count,
                 ),
             )
         effective_nms = None if end2end else nms_model_name
@@ -191,12 +204,19 @@ def _generate_postprocess_models(  # noqa: PLR0913
                 repository_root,
                 model_name=rescale_model_name,
                 input_data_type=TritonDataType.TYPE_FP32 if effective_nms else contract.output_tensor.data_type,
+                instance_count=rescale_instance_count,
             )
         if generate_dali:
             build_ensemble_directory(
                 repository_root,
                 model_dir.name,
-                DaliPipelineConfig(target_size=target_size, decoder_affine=decoder_affine),
+                DaliPipelineConfig(
+                    target_size=target_size,
+                    decoder_affine=decoder_affine,
+                    num_threads=dali_num_threads,
+                    prefetch_queue_depth=dali_prefetch_queue_depth,
+                    instance_count=preprocess_instance_count,
+                ),
                 nms_model_name=effective_nms,
                 rescale_model_name=rescale_model_name,
             )
@@ -224,7 +244,11 @@ def run(args: argparse.Namespace) -> None:
 
     preferred_batch_size: list[int] | None = None
     if args.preferred_batch_sizes is not None:
-        preferred_batch_size = [int(x.strip()) for x in args.preferred_batch_sizes.split(",")]
+        preferred_batch_size = (
+            [int(x.strip()) for x in args.preferred_batch_sizes.split(",")]
+            if args.preferred_batch_sizes.strip()
+            else []
+        )
 
     exported_dirs = convert_model(
         weights_path=weights_path,
@@ -238,6 +262,8 @@ def run(args: argparse.Namespace) -> None:
         enable_dynamic_batching=not args.no_dynamic_batching,
         max_batch_size=args.max_batch_size,
         preferred_batch_size=preferred_batch_size,
+        max_queue_delay_microseconds=args.max_queue_delay_microseconds,
+        instance_count=args.instance_count,
         trt_acceleration=args.trt_optimize,
     )
 
@@ -251,6 +277,11 @@ def run(args: argparse.Namespace) -> None:
         end2end=end2end,
         target_size=resolved_imgsz,
         decoder_affine=args.decoder_affine,
+        dali_num_threads=args.dali_num_threads,
+        dali_prefetch_queue_depth=args.dali_prefetch_queue_depth,
+        preprocess_instance_count=args.preprocess_instance_count,
+        nms_instance_count=args.nms_instance_count,
+        rescale_instance_count=args.rescale_instance_count,
     )
 
     if args.image_dir is not None:

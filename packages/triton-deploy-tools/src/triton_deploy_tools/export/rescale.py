@@ -20,6 +20,7 @@ def build_rescale_model_config(
     *,
     model_name: str = RESCALE_MODEL_NAME,
     input_data_type: TritonDataType = TritonDataType.TYPE_FP32,
+    instance_count: int = 1,
 ) -> TritonModelConfig:
     """Build a TritonModelConfig for the rescale postprocessing model.
 
@@ -64,6 +65,7 @@ def build_rescale_model_config(
             ),
         ],
         instance_kind=TritonInstanceKind.KIND_CPU,
+        instance_count=instance_count,
     )
 
 
@@ -72,6 +74,7 @@ def build_rescale_model_directory(
     *,
     model_name: str = RESCALE_MODEL_NAME,
     input_data_type: TritonDataType = TritonDataType.TYPE_FP32,
+    instance_count: int = 1,
 ) -> Path:
     """Create the Triton model repository directory for rescale postprocessing.
 
@@ -83,6 +86,7 @@ def build_rescale_model_directory(
         repository_root: Root of the Triton model repository.
         model_name: Auxiliary model name; separate mixed-precision exports use unique names.
         input_data_type: Detection tensor dtype before FP32 rescaling.
+        instance_count: Number of rescale backend instances.
 
     Returns:
         Path to the created rescale model directory.
@@ -96,7 +100,9 @@ def build_rescale_model_directory(
     shutil.copy2(_RESCALE_SCRIPT_PATH, model_path)
     logger.info("Copied rescale model script to {}", model_path)
 
-    model_config = build_rescale_model_config(model_name=model_name, input_data_type=input_data_type)
+    model_config = build_rescale_model_config(
+        model_name=model_name, input_data_type=input_data_type, instance_count=instance_count
+    )
     config_path = model_dir / "config.pbtxt"
     config_path.write_text(model_config.to_pbtxt())
     logger.info("Wrote rescale config to {}", config_path)

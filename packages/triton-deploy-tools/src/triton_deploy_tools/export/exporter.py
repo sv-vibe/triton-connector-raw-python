@@ -7,6 +7,7 @@ from loguru import logger
 
 from triton_deploy_tools._optional import sdk
 from triton_deploy_tools.export.repository import build_model_directory
+from triton_deploy_tools.export.tensorrt import inspect_tensorrt_model
 from triton_deploy_tools.models import (
     EXPORT_FORMAT_TO_FILENAME,
     EXPORT_FORMAT_TO_PLATFORM,
@@ -80,12 +81,47 @@ def inspect_onnx_model(
 
 
 def _strip_batch_dim(specs: list[TritonTensorSpec]) -> list[TritonTensorSpec]:
-    """Remove the leading batch dimension from tensor specs for dynamic batching."""
-    return [
-        TritonTensorSpec(name=spec.name, data_type=spec.data_type, dims=spec.dims[1:])
-        for spec in specs
-        if len(spec.dims) > 1
-    ]
+    """Validate and remove the dynamic batch axis without silently dropping tensors."""
+    for spec in specs:
+        if not spec.dims[1:] or spec.dims[0] != -1:
+            raise ValueError(f"Tensor {spec.name} requires a dynamic batch dimension")
+    return [TritonTensorSpec(name=spec.name, data_type=spec.data_type, dims=spec.dims[1:]) for spec in specs]
+
+
+def _serving_config(  # noqa: PLR0913 - shared validation of the public exporter arguments.
+    name: str,
+    *,
+    enable_dynamic_batching: bool,
+    max_batch_size: int,
+    preferred_batch_size: list[int] | None,
+    max_queue_delay_microseconds: int,
+    instance_count: int,
+) -> TritonModelConfig:
+    if max_batch_size < 0:
+        raise ValueError("Maximum batch size cannot be negative")
+    if not enable_dynamic_batching and (max_queue_delay_microseconds or preferred_batch_size):
+        raise ValueError("Queue delay and preferred batch sizes require dynamic batching")
+    preferred = (
+        [size for size in DEFAULT_PREFERRED_BATCH_SIZE if size <= max_batch_size]
+        if preferred_batch_size is None
+        else preferred_batch_size
+    )
+    batching = (
+        DynamicBatchingConfig(
+            max_queue_delay_microseconds=max_queue_delay_microseconds,
+            preferred_batch_size=preferred,
+        )
+        if enable_dynamic_batching
+        else None
+    )
+    return TritonModelConfig(
+        name=name,
+        inputs=[],
+        outputs=[],
+        max_batch_size=max_batch_size if enable_dynamic_batching else 0,
+        dynamic_batching=batching,
+        instance_count=instance_count,
+    )
 
 
 def _export_onnx(  # noqa: PLR0913
@@ -96,6 +132,8 @@ def _export_onnx(  # noqa: PLR0913
     enable_dynamic_batching: bool = True,
     max_batch_size: int = 8,
     preferred_batch_size: list[int] | None = None,
+    max_queue_delay_microseconds: int = 0,
+    instance_count: int = 1,
     trt_acceleration: bool = False,
 ) -> Path:
     """Export a YOLO model to ONNX and build its Triton repository entry.
@@ -107,6 +145,8 @@ def _export_onnx(  # noqa: PLR0913
         enable_dynamic_batching: If True, configure Triton dynamic batching.
         max_batch_size: Maximum batch size when dynamic batching is enabled.
         preferred_batch_size: Preferred batch sizes for dynamic batching scheduler.
+        max_queue_delay_microseconds: Maximum server-side batch formation delay.
+        instance_count: Number of inference model instances.
         trt_acceleration: If True, add TensorRT execution accelerator to config.
 
     Returns:
@@ -115,9 +155,17 @@ def _export_onnx(  # noqa: PLR0913
     """
     logger.info("Exporting {} (ONNX, half={}) from {}", variant.name, half, variant.ultralytics_model)
 
+    config = _serving_config(
+        variant.name,
+        enable_dynamic_batching=enable_dynamic_batching,
+        max_batch_size=max_batch_size,
+        preferred_batch_size=preferred_batch_size,
+        max_queue_delay_microseconds=max_queue_delay_microseconds,
+        instance_count=instance_count,
+    )
     export_kwargs = dict(variant.export_kwargs)
-    if enable_dynamic_batching:
-        export_kwargs["dynamic"] = True
+    export_kwargs["dynamic"] = enable_dynamic_batching
+    export_kwargs["batch"] = max_batch_size if enable_dynamic_batching else 1
 
     yolo_model = YOLO(variant.ultralytics_model)
     onnx_path_str: str = yolo_model.export(
@@ -132,19 +180,9 @@ def _export_onnx(  # noqa: PLR0913
     logger.info("Inspecting ONNX model tensors:")
     inputs, outputs = inspect_onnx_model(onnx_path)
 
-    dynamic_batching: DynamicBatchingConfig | None = None
-    effective_max_batch_size = 0
     if enable_dynamic_batching:
         inputs = _strip_batch_dim(inputs)
         outputs = _strip_batch_dim(outputs)
-        effective_max_batch_size = max_batch_size
-        effective_preferred = preferred_batch_size if preferred_batch_size is not None else DEFAULT_PREFERRED_BATCH_SIZE
-        dynamic_batching = DynamicBatchingConfig(preferred_batch_size=effective_preferred)
-        logger.info(
-            "Dynamic batching enabled: max_batch_size={}, preferred={}",
-            max_batch_size,
-            effective_preferred,
-        )
 
     optimization: OptimizationConfig | None = None
     if trt_acceleration:
@@ -156,8 +194,9 @@ def _export_onnx(  # noqa: PLR0913
         platform=EXPORT_FORMAT_TO_PLATFORM[ExportFormat.ONNX],
         inputs=inputs,
         outputs=outputs,
-        max_batch_size=effective_max_batch_size,
-        dynamic_batching=dynamic_batching,
+        max_batch_size=config.max_batch_size,
+        dynamic_batching=config.dynamic_batching,
+        instance_count=config.instance_count,
         optimization=optimization,
     )
 
@@ -184,6 +223,8 @@ def _export_tensorrt(  # noqa: PLR0913
     enable_dynamic_batching: bool = True,
     max_batch_size: int = 8,
     preferred_batch_size: list[int] | None = None,
+    max_queue_delay_microseconds: int = 0,
+    instance_count: int = 1,
 ) -> Path:
     """Export a YOLO model to TensorRT engine and build its Triton repository entry.
 
@@ -196,6 +237,8 @@ def _export_tensorrt(  # noqa: PLR0913
         enable_dynamic_batching: If True, configure Triton dynamic batching.
         max_batch_size: Maximum batch size when dynamic batching is enabled.
         preferred_batch_size: Preferred batch sizes for dynamic batching scheduler.
+        max_queue_delay_microseconds: Maximum server-side batch formation delay.
+        instance_count: Number of inference model instances.
 
     Returns:
         Path to the created Triton model directory.
@@ -204,9 +247,17 @@ def _export_tensorrt(  # noqa: PLR0913
     trt_model_name = f"{variant.name}{TENSORRT_NAME_SUFFIX}"
     logger.info("Exporting {} (TensorRT, half={}) from {}", trt_model_name, half, variant.ultralytics_model)
 
+    config = _serving_config(
+        variant.name,
+        enable_dynamic_batching=enable_dynamic_batching,
+        max_batch_size=max_batch_size,
+        preferred_batch_size=preferred_batch_size,
+        max_queue_delay_microseconds=max_queue_delay_microseconds,
+        instance_count=instance_count,
+    )
     export_kwargs = dict(variant.export_kwargs)
-    if enable_dynamic_batching:
-        export_kwargs["dynamic"] = True
+    export_kwargs["dynamic"] = enable_dynamic_batching
+    export_kwargs["batch"] = max_batch_size if enable_dynamic_batching else 1
 
     yolo_model = YOLO(variant.ultralytics_model)
     engine_path_str: str = yolo_model.export(
@@ -218,60 +269,23 @@ def _export_tensorrt(  # noqa: PLR0913
     engine_path = Path(engine_path_str)
     logger.info("TensorRT engine exported to {}", engine_path)
 
-    trt_dtype = TritonDataType.TYPE_FP16 if half else TritonDataType.TYPE_FP32
-    resolved_h, resolved_w = variant.resolved_imgsz
-
-    dynamic_batching: DynamicBatchingConfig | None = None
-    effective_max_batch_size = 0
-
+    plan, inputs, outputs = inspect_tensorrt_model(
+        engine_path,
+        max_batch_size=config.max_batch_size,
+        image_shape=(3, *variant.resolved_imgsz),
+    )
     if enable_dynamic_batching:
-        inputs = [
-            TritonTensorSpec(
-                name="images",
-                data_type=trt_dtype,
-                dims=[3, resolved_h, resolved_w],
-            ),
-        ]
-        output_dims = [-1, 6] if variant.end2end_export else [-1, -1]
-        outputs = [
-            TritonTensorSpec(
-                name="output0",
-                data_type=trt_dtype,
-                dims=output_dims,
-            ),
-        ]
-        effective_max_batch_size = max_batch_size
-        effective_preferred = preferred_batch_size if preferred_batch_size is not None else DEFAULT_PREFERRED_BATCH_SIZE
-        dynamic_batching = DynamicBatchingConfig(preferred_batch_size=effective_preferred)
-        logger.info(
-            "Dynamic batching enabled: max_batch_size={}, preferred={}",
-            max_batch_size,
-            effective_preferred,
-        )
-    else:
-        inputs = [
-            TritonTensorSpec(
-                name="images",
-                data_type=trt_dtype,
-                dims=[1, 3, resolved_h, resolved_w],
-            ),
-        ]
-        output_dims = [1, -1, 6] if variant.end2end_export else [1, -1, -1]
-        outputs = [
-            TritonTensorSpec(
-                name="output0",
-                data_type=trt_dtype,
-                dims=output_dims,
-            ),
-        ]
+        inputs = _strip_batch_dim(inputs)
+        outputs = _strip_batch_dim(outputs)
 
     config = TritonModelConfig(
         name=trt_model_name,
         platform=EXPORT_FORMAT_TO_PLATFORM[ExportFormat.TENSORRT],
         inputs=inputs,
         outputs=outputs,
-        max_batch_size=effective_max_batch_size,
-        dynamic_batching=dynamic_batching,
+        max_batch_size=config.max_batch_size,
+        dynamic_batching=config.dynamic_batching,
+        instance_count=config.instance_count,
     )
 
     model_dir = build_model_directory(
@@ -282,6 +296,7 @@ def _export_tensorrt(  # noqa: PLR0913
     )
 
     final_engine = model_dir / "1" / EXPORT_FORMAT_TO_FILENAME[ExportFormat.TENSORRT]
+    final_engine.write_bytes(plan)
     if engine_path.resolve() != final_engine.resolve():
         engine_path.unlink()
         logger.info("Cleaned up intermediate TensorRT engine file: {}", engine_path)
@@ -298,6 +313,8 @@ def export_model(  # noqa: PLR0913
     enable_dynamic_batching: bool = True,
     max_batch_size: int = 8,
     preferred_batch_size: list[int] | None = None,
+    max_queue_delay_microseconds: int = 0,
+    instance_count: int = 1,
     trt_acceleration: bool = False,
 ) -> list[Path]:
     """Export a single YOLO model in the requested format(s) and build Triton entries.
@@ -307,10 +324,12 @@ def export_model(  # noqa: PLR0913
         repository_root: Root path of the Triton model repository.
         fmt: Export format - "onnx", "tensorrt", or "all" for both.
         half: If True, export in FP16 precision. For ONNX defaults to FP32,
-            for TensorRT defaults to FP16 regardless of this flag.
+            and TensorRT respects the same explicit precision choice.
         enable_dynamic_batching: If True, configure Triton dynamic batching.
         max_batch_size: Maximum batch size when dynamic batching is enabled.
         preferred_batch_size: Preferred batch sizes for dynamic batching scheduler.
+        max_queue_delay_microseconds: Maximum server-side batch formation delay.
+        instance_count: Number of inference model instances.
         trt_acceleration: If True, add TensorRT execution accelerator to ONNX config.
 
     Returns:
@@ -327,6 +346,8 @@ def export_model(  # noqa: PLR0913
                 enable_dynamic_batching=enable_dynamic_batching,
                 max_batch_size=max_batch_size,
                 preferred_batch_size=preferred_batch_size,
+                max_queue_delay_microseconds=max_queue_delay_microseconds,
+                instance_count=instance_count,
                 trt_acceleration=trt_acceleration,
             )
         )
@@ -339,6 +360,8 @@ def export_model(  # noqa: PLR0913
                 enable_dynamic_batching=enable_dynamic_batching,
                 max_batch_size=max_batch_size,
                 preferred_batch_size=preferred_batch_size,
+                max_queue_delay_microseconds=max_queue_delay_microseconds,
+                instance_count=instance_count,
             )
         )
     return results

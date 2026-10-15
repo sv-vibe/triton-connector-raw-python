@@ -45,6 +45,7 @@ class MetricsSettings(BaseModel):
     max_samples: int = Field(default=1024, ge=1)
     max_series: int = Field(default=1024, ge=1)
     max_buffer: int = Field(default=10_000, ge=1)
+    pipeline_size: int = Field(default=256, ge=1)
     triton_metrics_urls: dict[str, str] = Field(default_factory=dict)
 
 

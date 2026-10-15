@@ -72,16 +72,18 @@ class TritonPythonModel:
 """
 
 
-def _write_model(root: Path, name: str, *, classification: bool = False, nms: bool = False) -> None:
+def _write_model(root: Path, name: str, *, classification: bool = False, nms: bool = False, half: bool = False) -> None:
     model = root / name
     (model / "1").mkdir(parents=True)
     input_name, output_name = ("input", "output") if classification else ("images", "output0")
     side = 224 if classification else 640
-    output_shape = "1, 3" if classification else ("1, 6, 2" if nms else "1, 1, 6")
+    output_shape = "3" if classification else ("6, 2" if nms else "1, 6")
+    dtype = "TYPE_FP16" if half else "TYPE_FP32"
     (model / "config.pbtxt").write_text(
-        f'name: "{name}"\nbackend: "python"\nmax_batch_size: 0\n'
-        f'input [{{ name: "{input_name}" data_type: TYPE_FP32 dims: [1, 3, {side}, {side}] }}]\n'
-        f'output [{{ name: "{output_name}" data_type: TYPE_FP32 dims: [{output_shape}] }}]\n'
+        f'name: "{name}"\nbackend: "python"\nmax_batch_size: 8\n'
+        f'input [{{ name: "{input_name}" data_type: {dtype} dims: [3, {side}, {side}] }}]\n'
+        f'output [{{ name: "{output_name}" data_type: {dtype} dims: [{output_shape}] }}]\n'
+        "dynamic_batching { preferred_batch_size: [8] max_queue_delay_microseconds: 100000 }\n"
         "instance_group [{ kind: KIND_CPU count: 1 }]\n",
     )
     script = _CLASSIFICATION_MODEL if classification else _DETECTION_MODEL
@@ -91,6 +93,8 @@ def _write_model(root: Path, name: str, *, classification: bool = False, nms: bo
             "np.array([[[320, 320], [320, 320], [320, 320], [320, 320], "
             "[0, 0], [image[0, 0, 320, 320], 0.30]]], dtype=np.float32)",
         )
+    if half:
+        script = script.replace("np.float32", "np.float16")
     (model / "1" / "model.py").write_text(script)
 
 
@@ -119,6 +123,11 @@ def _copy_repository(command: list[str], container: str, root: Path) -> None:
     _run(command, "cp", "-", f"{container}:/tmp", data=archive.getvalue())
 
 
+def _write_half_pipeline(root: Path, profile: str) -> None:
+    _write_model(root, "fixture_half", nms=True, half=True)
+    build_worker_pipeline(root, "fixture_half", profile=profile, half=True)
+
+
 @pytest.fixture(scope="module", params=["25.03", "26.09"])
 def triton_profile(
     request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory
@@ -135,6 +144,7 @@ def triton_profile(
     root = tmp_path_factory.mktemp("triton-models") / "models"
     _write_model(root, "fixture_detector")
     _write_model(root, "fixture_nms", nms=True)
+    _write_half_pipeline(root, profile)
     _write_model(root, "fixture_classifier", classification=True)
     detector = build_worker_pipeline(root, "fixture_detector", profile=profile, end2end=True)
     nms = build_worker_pipeline(root, "fixture_nms", profile=profile)
@@ -398,6 +408,48 @@ async def test_real_dali_nonuniform_pixels_geometry_and_native_preprocessing_par
             [scale, *padding],
             rtol=1e-6,
             atol=1e-6,
+        )
+    finally:
+        await inference.close()
+
+
+@pytest.mark.parametrize("half", [False, True])
+async def test_server_batches_single_image_requests_without_mixing_results(
+    triton_profile: tuple[str, ModelSpec, ModelSpec, ModelSpec, str],
+    *,
+    half: bool,
+) -> None:
+    _profile, _detector, _classifier, spec, _metrics_url = triton_profile
+    name = "fixture_half" if half else "fixture_nms"
+    spec = spec.model_copy(update={"name": name + "_worker"})
+    inference = TritonInferenceClient({"test": spec})
+    payloads = []
+    for i, (height, width) in enumerate(_IMAGE_SHAPES):
+        encoded = io.BytesIO()
+        Image.new("RGB", (width, height), color=(40 + 30 * i, 100, 200)).save(encoded, format="JPEG")
+        payloads.append(encoded.getvalue())
+    try:
+        # Baseline outputs belong to one image each, including empty NMS outputs.
+        expected = [await inference.infer(ModelTarget("test"), payload) for payload in payloads]
+        client = inference.clients[spec.endpoint]
+        before = await client.get_inference_statistics(model_name=name, as_json=True)
+        indices = list(range(len(payloads))) * 8
+        actual = await asyncio.gather(*(inference.infer(ModelTarget("test"), payloads[i]) for i in indices))
+        for index, result in zip(indices, actual, strict=True):
+            assert result.predictions == expected[index].predictions
+            assert result.error is None
+        after = await client.get_inference_statistics(model_name=name, as_json=True)
+        before_count = int(before["model_stats"][0]["inference_count"])
+        after_stats = after["model_stats"][0]
+        assert int(after_stats["inference_count"]) - before_count == len(indices)
+        before_batches = {
+            int(row["batch_size"]): int(row["compute_infer"]["count"])
+            for row in before["model_stats"][0].get("batch_stats", [])
+        }
+        assert any(
+            int(row["batch_size"]) > 1
+            and int(row["compute_infer"]["count"]) > before_batches.get(int(row["batch_size"]), 0)
+            for row in after_stats["batch_stats"]
         )
     finally:
         await inference.close()

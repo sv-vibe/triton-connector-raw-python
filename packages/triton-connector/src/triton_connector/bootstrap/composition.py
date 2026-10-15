@@ -174,7 +174,7 @@ async def run_application(
             samplers.append(sampler)
         publisher = MetricsPublisher(
             metrics,
-            RedisMetricSink(client, settings.metrics_stream),
+            RedisMetricSink(client, settings.metrics_stream, pipeline_size=settings.metrics.pipeline_size),
             interval_s=settings.metrics.interval_s,
             max_buffer=settings.metrics.max_buffer,
             samplers=samplers,

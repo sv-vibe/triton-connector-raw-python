@@ -1,0 +1,23 @@
+# One image per Redis event and Triton request. Only Triton forms inference batches.
+redis_url: redis://localhost:6379/0
+input_stream: images
+output_stream: predictions
+model_name: yolo11s_fp32_worker
+max_images: 500
+offered_rate_fps: 30
+warmup_s: 30
+duration_s: 60
+repetitions: 3
+max_outstanding: 64
+drain_timeout_s: 60
+p99_limit_ms: 500
+max_ingress_delay_ms: 500
+backlog_growth_limit_per_s: 0.1
+sample_interval_s: 1
+max_samples: 1000000
+max_image_bytes: 33554432
+# Absolute limits require an observer supplying the corresponding measurements.
+max_cpu_rss_bytes: null
+max_gpu_memory_bytes: null
+socket_timeout_s: 5
+read_block_ms: 100

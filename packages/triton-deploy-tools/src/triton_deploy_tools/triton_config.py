@@ -1,9 +1,10 @@
 """Triton model configuration and config.pbtxt rendering."""
 
 from pathlib import Path
+from typing import Self
 
 from jinja2 import Environment, FileSystemLoader
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from triton_deploy_tools._algorithms.triton_types import (
     TritonDataType,
@@ -40,8 +41,15 @@ class ModelWarmupConfig(BaseModel):
 class DynamicBatchingConfig(BaseModel):
     """Configuration for Triton dynamic batching."""
 
-    max_queue_delay_microseconds: int = 0
-    preferred_batch_size: list[int] = []
+    max_queue_delay_microseconds: int = Field(default=0, ge=0)
+    preferred_batch_size: list[int] = Field(default_factory=list[int])
+
+    @field_validator("preferred_batch_size")
+    @classmethod
+    def _valid_preferred_sizes(cls, value: list[int]) -> list[int]:
+        if any(size <= 0 for size in value) or len(value) != len(set(value)):
+            raise ValueError("Preferred batch sizes must be positive and unique")
+        return value
 
 
 class OptimizationConfig(BaseModel):
@@ -74,10 +82,10 @@ class TritonModelConfig(BaseModel):
     name: str
     platform: str = "onnxruntime_onnx"
     backend: str | None = None
-    max_batch_size: int = 0
+    max_batch_size: int = Field(default=0, ge=0)
     inputs: list[TritonTensorSpec]
     outputs: list[TritonTensorSpec]
-    instance_count: int = 1
+    instance_count: int = Field(default=1, ge=1)
     instance_kind: TritonInstanceKind = TritonInstanceKind.KIND_GPU
     default_model_filename: str = ""
     dynamic_batching: DynamicBatchingConfig | None = None
@@ -85,6 +93,17 @@ class TritonModelConfig(BaseModel):
     model_warmup: list[ModelWarmupConfig] | None = None
     ensemble_scheduling: list[EnsembleStep] | None = None
     parameters: dict[str, str] = {}
+
+    @model_validator(mode="after")
+    def _validate_scheduler(self) -> Self:
+        if self.dynamic_batching is not None:
+            if self.platform == "ensemble" or self.ensemble_scheduling is not None:
+                raise ValueError("Configure dynamic batching on composing models, not the ensemble")
+            if self.max_batch_size == 0:
+                raise ValueError("Dynamic batching requires a positive max_batch_size")
+            if any(size > self.max_batch_size for size in self.dynamic_batching.preferred_batch_size):
+                raise ValueError("Preferred batch sizes cannot exceed max_batch_size")
+        return self
 
     def to_pbtxt(self) -> str:
         """Render this configuration as Triton config.pbtxt protobuf text."""

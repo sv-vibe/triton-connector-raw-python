@@ -28,3 +28,7 @@
 - Live validation uncovered and corrected DALI physical batch axes, scalar geometry profile differences, affinity configuration, dynamic resize types, floor/antialias parity, exact-half precision and DOUBLE reduction support. The final expanded corpus passed 13 cases on each matching server/client profile.
 - Final parent quality gate passed; portable tests passed on all three supported Python/client combinations; real Redis passed; all final distributions rebuilt and installed outside source. Evidence and limitations are in docs/evidence/2026-10-15-verification.md.
 - Architecture acceptance is reconciled against the complete task-owned new workspace. Source repositories and shared services remain unchanged. This record is delivered in the task-scoped Conventional Commit that closes task 6; the workflow authorizes no tag, push or deployment.
+
+## Follow-up performance work
+
+The completed bootstrap record remains unchanged. The separately approved performance implementation is tracked in [the performance plan](../performance/plan.md), its [ledger](../performance/progress.md), and its [architecture record](../performance/architecture.json). Client requests remain single-image; inference batching belongs exclusively to Triton.

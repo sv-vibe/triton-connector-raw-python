@@ -6,7 +6,7 @@ from nvidia.dali.plugin.triton import autoserialize
 
 
 @autoserialize
-@pipeline_def(batch_size=1, num_threads=4, device_id=0)
+@pipeline_def(batch_size=1, num_threads={{ num_threads }}, device_id=0, prefetch_queue_depth={{ prefetch_queue_depth }})
 def pipe():
     encoded = fn.external_source(device="cpu", name="INPUT_0")
     images = fn.decoders.image(encoded, device="mixed", output_type=types.BGR, affine={{ decoder_affine }})

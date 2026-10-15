@@ -26,3 +26,7 @@ Cold graph initialization may require warm-up or an explicit client/request time
 The suite uses deterministic fixture inference behind real DALI and checks JPEG bytes/file loading, odd/portrait/landscape images, pixel coordinate restoration, classification, version identity and statistics. It tests the serving contract, not model accuracy. Separate real-checkpoint parity/evaluation is required when adopting particular exported weights. Optional migrated tests that need local model weights remain explicitly skipped when those assets are unavailable.
 
 The migrated tools provide export, conversion, local/served folder inference, comparison, FiftyOne export, preprocessing verification, benchmark and stream utilities. See `triton-deploy-tools --help` and [the migration inventory](migration.md). Install extras on the tools package as needed: `export`, `onnx`, `inference`, `visualization`, `pipeline`, or `dali`. Keep worker deployment minimal; DALI pipelines are normally built/loaded inside the corresponding Triton container.
+
+## Performance configuration
+
+[Performance tuning](performance.md) preserves the single-image ensemble contract. Configure dynamic batching only on the composing inference model, and match exported batch capacity and precision to its advertised Triton configuration. Worker concurrency supplies independent requests; it does not assemble client batches.

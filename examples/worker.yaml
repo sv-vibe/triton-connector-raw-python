@@ -38,5 +38,6 @@ worker:
   max_inferences: 16
 metrics:
   interval_s: 5
+  pipeline_size: 256
   triton_metrics_urls:
     local: http://localhost:8002/metrics

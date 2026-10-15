@@ -25,6 +25,7 @@ class NmsModelConfig(BaseModel):
     confidence_threshold: float = Field(default=0.25, ge=0.0, le=1.0)
     iou_threshold: float = Field(default=0.45, ge=0.0, le=1.0)
     max_detections: int = Field(default=300, ge=1)
+    instance_count: int = Field(default=1, ge=1)
 
 
 def build_nms_model_config(config: NmsModelConfig) -> TritonModelConfig:
@@ -56,6 +57,7 @@ def build_nms_model_config(config: NmsModelConfig) -> TritonModelConfig:
             ),
         ],
         instance_kind=TritonInstanceKind.KIND_CPU,
+        instance_count=config.instance_count,
         parameters={
             "confidence_threshold": str(config.confidence_threshold),
             "iou_threshold": str(config.iou_threshold),

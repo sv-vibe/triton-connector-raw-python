@@ -93,21 +93,26 @@ def build_parser(subparsers: SubParsers) -> None:
         help="Run E2E benchmark via Redis pipeline instead of direct Triton inference",
     )
     pipeline_group.add_argument(
+        "--performance-config",
+        type=Path,
+        help="Validated YAML settings for sustained single-image load (requires --pipeline)",
+    )
+    pipeline_group.add_argument(
         "--redis-url",
         type=str,
-        default="redis://redis:6379",
+        default=None,
         help="Redis URL for pipeline mode (default: redis://redis:6379)",
     )
     pipeline_group.add_argument(
         "--input-stream",
         type=str,
-        default="camera_images",
+        default=None,
         help="Redis input stream name for pipeline mode (default: camera_images)",
     )
     pipeline_group.add_argument(
         "--output-stream",
         type=str,
-        default="detection_results",
+        default=None,
         help="Redis output stream name for pipeline mode (default: detection_results)",
     )
     pipeline_group.add_argument(
@@ -192,11 +197,15 @@ def _run_pipeline_benchmark(args: argparse.Namespace) -> None:
         run_pipeline_benchmark_matrix,
     )
 
+    if args.performance_config is not None:
+        _run_performance_benchmark(args)
+        return
+
     image_dir: Path = args.image_dir.resolve()
     model_name: str = args.model
-    redis_url: str = args.redis_url
-    input_stream: str = args.input_stream
-    output_stream: str = args.output_stream
+    redis_url: str = args.redis_url or "redis://redis:6379"
+    input_stream: str = args.input_stream or "camera_images"
+    output_stream: str = args.output_stream or "detection_results"
     num_iterations: int = args.num_iterations
     warmup_runs: int = args.warmup_runs
     timeout_s: float = args.timeout
@@ -266,6 +275,41 @@ def _run_pipeline_benchmark(args: argparse.Namespace) -> None:
 
     if output_path is not None:
         _save_results_json(result.model_dump(), output_path)
+
+
+def _run_performance_benchmark(args: argparse.Namespace) -> None:
+    import asyncio  # noqa: PLC0415 - command-specific execution.
+
+    from triton_deploy_tools.benchmarks.performance import (  # noqa: PLC0415 - lazy optional pipeline loading.
+        PerformanceConfig,
+        load_performance_config,
+        run_performance_benchmark,
+    )
+
+    if args.full_matrix or args.all_models or args.models:
+        raise ValueError("--performance-config measures one configured model; matrix flags are incompatible")
+    config_path: Path = args.performance_config
+    values = load_performance_config(config_path).model_dump()
+    values["model_name"] = args.model
+    for key in ("redis_url", "input_stream", "output_stream"):
+        if (value := getattr(args, key)) is not None:
+            values[key] = value
+    config = PerformanceConfig.model_validate(values)
+    result = asyncio.run(run_performance_benchmark(config, args.image_dir.resolve()))
+    if args.output is not None:
+        _save_results_json(result.model_dump(mode="json"), args.output)
+    for index, phase in enumerate(result.repetitions, start=1):
+        logger.info(
+            "Run {}: {}/{} successful, {:.2f} fps, p99={} ms, sustainable={}",
+            index,
+            phase.succeeded,
+            phase.offered,
+            phase.throughput_fps,
+            phase.p99_latency_ms,
+            phase.sustainable,
+        )
+    if not result.sustainable:
+        raise ValueError("Performance acceptance failed; inspect the saved per-run accounting and rejection reasons")
 
 
 def _run_triton_benchmark(args: argparse.Namespace) -> None:
@@ -342,6 +386,8 @@ def _run_triton_benchmark(args: argparse.Namespace) -> None:
 def run(args: argparse.Namespace) -> None:
     """Execute the ``benchmark`` subcommand."""
     pipeline: bool = args.pipeline
+    if args.performance_config is not None and not pipeline:
+        raise ValueError("--performance-config requires --pipeline")
     if pipeline:
         _run_pipeline_benchmark(args)
     else:

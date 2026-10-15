@@ -8,7 +8,7 @@ import numpy as np
 import numpy.typing as npt
 from jinja2 import Environment, FileSystemLoader
 from loguru import logger
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 from triton_deploy_tools.export.model_io import ModelIO, read_model_io
 from triton_deploy_tools.models import (
@@ -39,6 +39,9 @@ class DaliPipelineConfig(BaseModel):
 
     target_size: tuple[int, int] = (640, 640)
     decoder_affine: bool = False
+    num_threads: int = Field(default=4, ge=1)
+    prefetch_queue_depth: int = Field(default=2, ge=1)
+    instance_count: int = Field(default=1, ge=1)
     pad_value: int = 114
     normalize_div: float = 255.0
     output_layout: str = "CHW"
@@ -72,6 +75,8 @@ def generate_dali_pipeline_script(config: DaliPipelineConfig) -> str:
     target_h, target_w = config.target_size
     script = _JINJA_ENV.get_template("dali_preprocess.py.j2").render(
         decoder_affine=config.decoder_affine,
+        num_threads=config.num_threads,
+        prefetch_queue_depth=config.prefetch_queue_depth,
         target_h=target_h,
         target_w=target_w,
         pad_value=config.pad_value,
@@ -120,6 +125,7 @@ def build_dali_model_config(
             ),
         ],
         instance_kind=TritonInstanceKind.KIND_GPU,
+        instance_count=config.instance_count,
     )
 
 
