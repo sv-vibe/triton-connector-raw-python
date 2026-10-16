@@ -115,6 +115,7 @@ def test_allowed_relative_initializer_import_is_resolved_inside_package() -> Non
         "keras",
         "jax",
         "pycocotools",
+        "modelopt",
     ],
 )
 def test_export_sdks_are_forbidden_throughout_runtime(module: str, dependency: str) -> None:
@@ -127,6 +128,8 @@ def test_export_sdks_are_forbidden_throughout_runtime(module: str, dependency: s
         "from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    import onnx\n",
         "from importlib import import_module as load\nload('nvidia.dali')\n",
         "from builtins import __import__ as load\nload('torch')\n",
+        "from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    import modelopt.onnx\n",
+        "from importlib import import_module\nimport_module('modelopt.onnx.autocast')\n",
     ],
 )
 def test_outer_runtime_export_sdk_type_only_and_dynamic_edges_are_rejected(source: str) -> None:

@@ -27,6 +27,7 @@ def _snapshot(confidence: float, **changes: object) -> ServingProvenance:
                 "model.onnx": "b" * 64,
                 "fixture_worker_nms/config.pbtxt": hashlib.sha256(config.encode()).hexdigest(),
                 "fixture_worker_preprocess/1/dali.py": "c" * 64,
+                "tensorrt-build.json": "e" * 64,
             },
             "nms_config_path": "fixture_worker_nms/config.pbtxt",
             "nms_config": config,
@@ -40,12 +41,19 @@ def test_only_confidence_may_differ_between_operating_and_ap() -> None:
     assert not compare_serving_provenance(pair)
 
 
-@pytest.mark.parametrize("drift", ["weights", "preprocess", "server", "corpus", "nms", "profile", "precision"])
+@pytest.mark.parametrize(
+    "drift", ["weights", "preprocess", "manifest", "server", "corpus", "nms", "profile", "precision"]
+)
 def test_ap_identity_drift_fails_closed(drift: str) -> None:
     operating, ap = _snapshot(0.25), _snapshot(0.001)
-    if drift in {"weights", "preprocess"}:
+    if drift in {"weights", "preprocess", "manifest"}:
         artifacts = dict(ap.artifact_sha256)
-        artifacts["model.onnx" if drift == "weights" else "fixture_worker_preprocess/1/dali.py"] = "d" * 64
+        path = {
+            "weights": "model.onnx",
+            "preprocess": "fixture_worker_preprocess/1/dali.py",
+            "manifest": "tensorrt-build.json",
+        }[drift]
+        artifacts[path] = "d" * 64
         ap = ap.model_copy(update={"artifact_sha256": artifacts})
     elif drift == "nms":
         config = ap.nms_config.replace('"0.45"', '"0.9"')

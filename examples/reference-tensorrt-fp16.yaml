@@ -1,0 +1,19 @@
+# Opt-in numerical acceptance for native TensorRT FP16 on Triton 26.09.
+# Supply manifest-backed TensorRT and FP32 reference artifacts from one checkpoint.
+# Paths are relative to the invocation directory; replace before running.
+repository: /path/to/model_repository
+image_dir: /path/to/val2017
+checkpoint: /path/to/yolo11s.pt
+profile: '26.09'
+fp32_model: yolo11s_fp32
+fp16_model: yolo11s_trt_fp16
+target_size: [640, 640]
+parity_by_precision:
+  fp16:
+    min_precision: 0.985
+    min_recall: 0.985
+    min_iou: 0.95
+    max_confidence_difference: 0.29224520921707153
+# FP32 keeps the strict default parity thresholds. With --annotations, the
+# separate COCO bbox mAP-loss ceiling remains 0.005 absolute. Coverage,
+# provenance, manifest/tensor validation and serving checks remain mandatory.

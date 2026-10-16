@@ -106,6 +106,7 @@ def test_tensorrt_export_capacity_and_queue_settings(tmp_path: Path) -> None:
     model.export.return_value = str(artifact)
     with (
         patch("triton_deploy_tools.export.exporter.YOLO", return_value=model),
+        patch("triton_deploy_tools.export.exporter.tensorrt_major_version", return_value=10),
         patch("triton_deploy_tools.export.exporter.inspect_tensorrt_model") as inspect,
     ):
         inspect.return_value = (

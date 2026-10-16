@@ -7,6 +7,7 @@ from loguru import logger
 
 from triton_deploy_tools.cli._types import SubParsers, parse_image_size
 from triton_deploy_tools.export.worker import build_worker_pipeline
+from triton_deploy_tools.models import TritonDataType
 
 
 def build_parser(subparsers: SubParsers) -> None:
@@ -23,6 +24,8 @@ def build_parser(subparsers: SubParsers) -> None:
     parser.add_argument("--num-classes", type=int, default=1000)
     parser.add_argument("--inference-input", default=None)
     parser.add_argument("--inference-output", default=None)
+    parser.add_argument("--inference-input-dtype", choices=["fp16", "fp32"], default=None)
+    parser.add_argument("--inference-output-dtype", choices=["fp16", "fp32"], default=None)
     parser.add_argument("--dali-num-threads", type=int, default=4)
     parser.add_argument("--dali-prefetch-queue-depth", type=int, default=2)
     parser.add_argument("--preprocess-instance-count", type=int, default=1)
@@ -46,6 +49,12 @@ def run(args: argparse.Namespace) -> None:
         inference_input=args.inference_input,
         inference_output=args.inference_output,
         half=args.half,
+        inference_input_dtype=(
+            TritonDataType(f"TYPE_{args.inference_input_dtype.upper()}") if args.inference_input_dtype else None
+        ),
+        inference_output_dtype=(
+            TritonDataType(f"TYPE_{args.inference_output_dtype.upper()}") if args.inference_output_dtype else None
+        ),
         decoder_affine=args.decoder_affine,
         dali_num_threads=args.dali_num_threads,
         dali_prefetch_queue_depth=args.dali_prefetch_queue_depth,

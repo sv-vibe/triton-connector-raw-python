@@ -69,6 +69,15 @@ def build_parser(subparsers: SubParsers) -> None:
         help="Export models in FP16 precision (default: FP32); use distinct --name values for each precision",
     )
     convert_parser.add_argument(
+        "--trt-calibration-data",
+        type=Path,
+        default=None,
+        help="ModelOpt calibration NPZ/Polygraphy JSON file or NPZ directory",
+    )
+    convert_parser.add_argument(
+        "--trt-fp32-node", action="append", default=[], help="Node-name regex to retain in FP32 (repeatable)"
+    )
+    convert_parser.add_argument(
         "--no-dynamic-batching",
         action="store_true",
         default=False,
@@ -250,6 +259,16 @@ def run(args: argparse.Namespace) -> None:
             else []
         )
 
+    from triton_deploy_tools.export.tensorrt_build import TensorRTBuildOptions  # noqa: PLC0415 - deferred conversion options.
+
+    tensorrt_options = None
+    if args.trt_calibration_data is not None or args.trt_fp32_node:
+        if args.export_format == "onnx" or not args.half:
+            raise ValueError("TensorRT mixed precision options require --format tensorrt/all and --half")
+        tensorrt_options = TensorRTBuildOptions(
+            calibration_data=args.trt_calibration_data, fp32_nodes=tuple(args.trt_fp32_node)
+        )
+
     exported_dirs = convert_model(
         weights_path=weights_path,
         repository_root=repository_root,
@@ -265,6 +284,7 @@ def run(args: argparse.Namespace) -> None:
         max_queue_delay_microseconds=args.max_queue_delay_microseconds,
         instance_count=args.instance_count,
         trt_acceleration=args.trt_optimize,
+        tensorrt_options=tensorrt_options,
     )
 
     resolved_imgsz = (imgsz, imgsz) if isinstance(imgsz, int) else imgsz

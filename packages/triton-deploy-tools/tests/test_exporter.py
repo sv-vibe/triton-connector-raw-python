@@ -11,6 +11,7 @@ from triton_deploy_tools.export.exporter import (
     _export_tensorrt,
     export_model,
 )
+from triton_deploy_tools.export.tensorrt_build import TensorRTBuildOptions
 from triton_deploy_tools.models import (
     EXPORT_FORMAT_TO_FILENAME,
     ExportFormat,
@@ -32,7 +33,10 @@ def _mock_engine_inspection() -> object:
             [TritonTensorSpec(name="output0", data_type=TritonDataType.TYPE_FP32, dims=[batch, -1, -1])],
         )
 
-    with patch("triton_deploy_tools.export.exporter.inspect_tensorrt_model", side_effect=inspect):
+    with (
+        patch("triton_deploy_tools.export.exporter.inspect_tensorrt_model", side_effect=inspect),
+        patch("triton_deploy_tools.export.exporter.tensorrt_major_version", return_value=10),
+    ):
         yield
 
 
@@ -305,3 +309,46 @@ def test_unbatched_standard_tensorrt_preserves_physical_output_batch_axis(tmp_pa
     with patch("triton_deploy_tools.export.exporter.YOLO", mock_yolo):
         model_dir = _export_tensorrt(variant, tmp_path / "repo", enable_dynamic_batching=False)
     assert "dims: [ 1, -1, -1 ]" in (model_dir / "config.pbtxt").read_text()
+
+
+def test_tensorrt11_exports_fp32_onnx_before_native_build(tmp_path: Path) -> None:
+    variant = _make_variant()
+    source = tmp_path / "source.onnx"
+    source.write_bytes(b"fp32")
+    with (
+        patch("triton_deploy_tools.export.exporter.tensorrt_major_version", return_value=11),
+        patch("triton_deploy_tools.export.exporter.YOLO") as yolo,
+        patch("triton_deploy_tools.export.exporter.build_tensorrt_from_onnx") as build,
+    ):
+        yolo.return_value.export.return_value = str(source)
+        build.return_value.input_spec = TritonTensorSpec(
+            name="images", data_type=TritonDataType.TYPE_FP32, dims=[-1, 3, 640, 640]
+        )
+        build.return_value.output_spec = TritonTensorSpec(
+            name="output0", data_type=TritonDataType.TYPE_FP32, dims=[-1, 84, 8400]
+        )
+
+        def write_plan(_source: Path, model_dir: Path, **_kwargs: object) -> object:
+            (model_dir / "1").mkdir(parents=True)
+            (model_dir / "1/model.plan").write_bytes(b"native")
+            return build.return_value
+
+        build.side_effect = write_plan
+        model_dir = _export_tensorrt(variant, tmp_path / "repo", half=True)
+    assert yolo.return_value.export.call_args.kwargs["format"] == "onnx"
+    assert yolo.return_value.export.call_args.kwargs["half"] is False
+    assert build.call_args.kwargs["half"] is True
+    assert (model_dir / "1/model.plan").read_bytes() == b"native"
+    assert "TYPE_FP32" in (model_dir / "config.pbtxt").read_text()
+
+
+@pytest.mark.parametrize(("fmt", "half"), [("onnx", True), ("tensorrt", False)])
+def test_tensorrt_options_cannot_be_silently_ignored(tmp_path: Path, fmt: str, *, half: bool) -> None:
+    with (
+        patch("triton_deploy_tools.export.exporter._export_onnx"),
+        patch("triton_deploy_tools.export.exporter._export_tensorrt"),
+        pytest.raises(ValueError, match="TensorRT mixed precision options"),
+    ):
+        export_model(
+            _make_variant(), tmp_path, fmt=fmt, half=half, tensorrt_options=TensorRTBuildOptions(fp32_nodes=("head.*",))
+        )

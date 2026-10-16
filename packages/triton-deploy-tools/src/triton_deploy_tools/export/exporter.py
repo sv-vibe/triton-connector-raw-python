@@ -8,6 +8,12 @@ from loguru import logger
 from triton_deploy_tools._optional import sdk
 from triton_deploy_tools.export.repository import build_model_directory
 from triton_deploy_tools.export.tensorrt import inspect_tensorrt_model
+from triton_deploy_tools.export.tensorrt_build import (
+    NATIVE_TENSORRT_MAJOR,
+    TensorRTBuildOptions,
+    build_tensorrt_from_onnx,
+    tensorrt_major_version,
+)
 from triton_deploy_tools.models import (
     EXPORT_FORMAT_TO_FILENAME,
     EXPORT_FORMAT_TO_PLATFORM,
@@ -225,6 +231,7 @@ def _export_tensorrt(  # noqa: PLR0913
     preferred_batch_size: list[int] | None = None,
     max_queue_delay_microseconds: int = 0,
     instance_count: int = 1,
+    tensorrt_options: TensorRTBuildOptions | None = None,
 ) -> Path:
     """Export a YOLO model to TensorRT engine and build its Triton repository entry.
 
@@ -239,6 +246,7 @@ def _export_tensorrt(  # noqa: PLR0913
         preferred_batch_size: Preferred batch sizes for dynamic batching scheduler.
         max_queue_delay_microseconds: Maximum server-side batch formation delay.
         instance_count: Number of inference model instances.
+        tensorrt_options: Optional TensorRT 11 mixed precision accuracy policy.
 
     Returns:
         Path to the created Triton model directory.
@@ -260,20 +268,45 @@ def _export_tensorrt(  # noqa: PLR0913
     export_kwargs["batch"] = max_batch_size if enable_dynamic_batching else 1
 
     yolo_model = YOLO(variant.ultralytics_model)
-    engine_path_str: str = yolo_model.export(
-        format="engine",
-        imgsz=list(variant.resolved_imgsz),
-        half=half,
-        **export_kwargs,
-    )
-    engine_path = Path(engine_path_str)
-    logger.info("TensorRT engine exported to {}", engine_path)
-
-    plan, inputs, outputs = inspect_tensorrt_model(
-        engine_path,
-        max_batch_size=config.max_batch_size,
-        image_shape=(3, *variant.resolved_imgsz),
-    )
+    if tensorrt_major_version() >= NATIVE_TENSORRT_MAJOR:
+        onnx_path = Path(
+            yolo_model.export(
+                format="onnx",
+                imgsz=list(variant.resolved_imgsz),
+                half=False,
+                **export_kwargs,
+            )
+        )
+        manifest = build_tensorrt_from_onnx(
+            onnx_path,
+            repository_root / trt_model_name,
+            half=half,
+            max_batch_size=config.max_batch_size,
+            image_shape=(3, *variant.resolved_imgsz),
+            tensorrt_options=tensorrt_options,
+        )
+        engine_path = repository_root / trt_model_name / "1/model.plan"
+        plan = engine_path.read_bytes()
+        inputs, outputs = [manifest.input_spec], [manifest.output_spec]
+    else:
+        if tensorrt_options is not None and (
+            tensorrt_options.calibration_data is not None or tensorrt_options.fp32_nodes
+        ):
+            raise ValueError("TensorRT mixed precision options require TensorRT >=11")
+        engine_path = Path(
+            yolo_model.export(
+                format="engine",
+                imgsz=list(variant.resolved_imgsz),
+                half=half,
+                **export_kwargs,
+            )
+        )
+        logger.info("TensorRT engine exported to {}", engine_path)
+        plan, inputs, outputs = inspect_tensorrt_model(
+            engine_path,
+            max_batch_size=config.max_batch_size,
+            image_shape=(3, *variant.resolved_imgsz),
+        )
     if enable_dynamic_batching:
         inputs = _strip_batch_dim(inputs)
         outputs = _strip_batch_dim(outputs)
@@ -316,6 +349,7 @@ def export_model(  # noqa: PLR0913
     max_queue_delay_microseconds: int = 0,
     instance_count: int = 1,
     trt_acceleration: bool = False,
+    tensorrt_options: TensorRTBuildOptions | None = None,
 ) -> list[Path]:
     """Export a single YOLO model in the requested format(s) and build Triton entries.
 
@@ -331,11 +365,18 @@ def export_model(  # noqa: PLR0913
         max_queue_delay_microseconds: Maximum server-side batch formation delay.
         instance_count: Number of inference model instances.
         trt_acceleration: If True, add TensorRT execution accelerator to ONNX config.
+        tensorrt_options: Optional TensorRT 11 mixed precision accuracy policy.
 
     Returns:
         List of paths to created Triton model directories.
 
     """
+    if (
+        tensorrt_options is not None
+        and (tensorrt_options.calibration_data is not None or tensorrt_options.fp32_nodes)
+        and (fmt == "onnx" or not half)
+    ):
+        raise ValueError("TensorRT mixed precision options require a TensorRT format and half=True")
     results: list[Path] = []
     if fmt in ("onnx", "all"):
         results.append(
@@ -362,6 +403,7 @@ def export_model(  # noqa: PLR0913
                 preferred_batch_size=preferred_batch_size,
                 max_queue_delay_microseconds=max_queue_delay_microseconds,
                 instance_count=instance_count,
+                tensorrt_options=tensorrt_options,
             )
         )
     return results

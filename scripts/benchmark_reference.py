@@ -56,8 +56,10 @@ from triton_deploy_tools.benchmarks.tuning import (
     measurement_rejections,
 )
 from triton_deploy_tools.export.nms import NmsModelConfig
+from triton_deploy_tools.export.tensorrt_manifest import validate_tensorrt_build
 from triton_deploy_tools.export.worker import PROFILES, build_worker_pipeline
 from triton_deploy_tools.inference.detection_io import collect_image_paths
+from triton_deploy_tools.models import TritonDataType, TritonTensorSpec
 from triton_deploy_tools.models.detection import Detection, ImageDetectionResult
 from tritonclient.utils import InferenceServerException
 
@@ -203,9 +205,30 @@ def prepare_repository(
         raise ValueError("Requested batching exceeds the supplied model configuration capacity or name differs")
     if len(proto.input) != 1 or len(proto.output) != 1 or len(proto.instance_group) != 1:
         raise ValueError("Reference runner requires one model input, output and instance group")
-    expected_type = "TYPE_FP16" if candidate.precision == "fp16" else "TYPE_FP32"
     data_type = sdk("tritonclient.grpc.model_config_pb2", "inference").DataType
-    if any(data_type.Name(tensor.data_type) != expected_type for tensor in (proto.input[0], proto.output[0])):
+    input_spec, output_spec = (
+        TritonTensorSpec(
+            name=str(tensor.name),
+            data_type=TritonDataType(data_type.Name(tensor.data_type)),
+            dims=[int(value) for value in tensor.dims],
+        )
+        for tensor in (proto.input[0], proto.output[0])
+    )
+    if any(
+        spec.data_type not in {TritonDataType.TYPE_FP16, TritonDataType.TYPE_FP32} for spec in (input_spec, output_spec)
+    ):
+        raise ValueError("Reference inference tensors support FP16 or FP32 only")
+    expected_type = TritonDataType.TYPE_FP16 if candidate.precision == "fp16" else TritonDataType.TYPE_FP32
+    if proto.platform == "tensorrt_plan":
+        build = validate_tensorrt_build(
+            root / name,
+            expected_precision=candidate.precision,
+            input_spec=input_spec,
+            output_spec=output_spec,
+        )
+        if candidate.triton_max_batch_size > build.profile.maximum[0]:
+            raise ValueError("Requested batching exceeds the TensorRT engine profile capacity")
+    elif any(spec.data_type != expected_type for spec in (input_spec, output_spec)):
         raise ValueError("Configured precision does not match the supplied model input/output")
     proto.max_batch_size = candidate.triton_max_batch_size
     proto.ClearField("dynamic_batching")
@@ -219,6 +242,8 @@ def prepare_repository(
         profile=config.profile,
         target_size=config.target_size,
         half=candidate.precision == "fp16",
+        inference_input_dtype=input_spec.data_type,
+        inference_output_dtype=output_spec.data_type,
         nms=nms,
         inference_input=str(proto.input[0].name),
         inference_output=str(proto.output[0].name),

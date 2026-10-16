@@ -6,7 +6,10 @@ dependencies = []
 
 [tool.uv]
 package = false
-conflicts = [[{ extra = "triton-25-03" }, { extra = "triton-26-09" }]]
+conflicts = [
+  [{ extra = "triton-25-03" }, { extra = "triton-26-09" }],
+  [{ extra = "triton-25-03" }, { package = "triton-deploy-tools", extra = "tensorrt11" }],
+]
 
 [project.optional-dependencies]
 triton-25-03 = ["tritonclient[grpc]==2.56.*"]
@@ -117,6 +120,7 @@ forbidden_modules = [
   "torch", "torchvision", "onnx", "onnxruntime", "ultralytics", "fiftyone",
   "tensorrt", "tensorflow", "keras", "jax",
   "pycocotools",
+  "modelopt",
 ]
 
 

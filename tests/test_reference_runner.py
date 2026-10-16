@@ -8,11 +8,13 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+import yaml
 from pydantic import ValidationError
 from triton_connector.api import encode_outcome
 from triton_contracts.events import Outcome, RawMessage
 from triton_contracts.models import ModelSpec
 from triton_deploy_tools.benchmarks.coco import COCO_CATEGORY_IDS, COCO_CATEGORY_NAMES, ServingProvenance
+from triton_deploy_tools.benchmarks.parity import ParityThresholds, compare_detection_parity
 from triton_deploy_tools.benchmarks.performance import PerformanceConfig, PerformancePhase, PerformanceResult
 from triton_deploy_tools.benchmarks.tuning import CandidateMeasurement, PerformanceCandidate, TuningConfig
 from triton_deploy_tools.export.nms import NmsModelConfig
@@ -304,6 +306,40 @@ def test_precision_threshold_overrides_preserve_strict_defaults(tmp_path: Path) 
     config = _config(tmp_path, parity_by_precision={"fp16": {"min_precision": 0.98}})
     assert config.parity_thresholds("fp16").min_precision == 0.98
     assert config.parity_thresholds("fp32").min_precision == 0.99
+
+
+@pytest.mark.parametrize("unmatched", [3, 4])
+@pytest.mark.parametrize("gate", ["precision", "recall"])
+def test_tensorrt_example_accepts_bounded_fp16_drift(unmatched: int, gate: str) -> None:
+    config = ReferenceConfig.model_validate(yaml.safe_load(Path("examples/reference-tensorrt-fp16.yaml").read_text()))
+    assert config.profile == "26.09"
+    assert config.parity_thresholds("fp32") == ParityThresholds()
+    full = [Detection(x1=0, y1=0, x2=10, y2=10, confidence=0.9, class_id=index) for index in range(200)]
+    fewer = full[:-unmatched]
+    baseline = [ImageDetectionResult(image_path="image.jpg", model_name="fp32", detections=full)]
+    candidate = [ImageDetectionResult(image_path="image.jpg", model_name="fp16", detections=fewer)]
+    if gate == "precision":
+        baseline, candidate = candidate, baseline
+    report = compare_detection_parity(
+        baseline, candidate, expected_image_ids=["image.jpg"], thresholds=config.parity_thresholds("fp16")
+    )
+    assert report.passed is (unmatched == 3)
+    assert not compare_detection_parity(baseline, candidate, expected_image_ids=["image.jpg"]).passed
+
+
+@pytest.mark.parametrize("failed", [False, True])
+def test_tensorrt_example_rejects_incomplete_images(*, failed: bool) -> None:
+    config = ReferenceConfig.model_validate(yaml.safe_load(Path("examples/reference-tensorrt-fp16.yaml").read_text()))
+    images = [ImageDetectionResult(image_path="image.jpg", model_name="fp32", detections=[])]
+    report = compare_detection_parity(
+        images,
+        images if failed else [],
+        expected_image_ids=["image.jpg"],
+        thresholds=config.parity_thresholds("fp16"),
+        failed_image_ids=["image.jpg"] if failed else [],
+    )
+    assert not report.passed
+    assert any(("failed image IDs" if failed else "candidate missing image IDs") in issue for issue in report.issues)
 
 
 def test_parity_only_uses_owned_lifecycle_without_performance(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

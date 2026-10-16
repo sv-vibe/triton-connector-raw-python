@@ -12,6 +12,7 @@ dependencies = ["triton-contracts", "pydantic>=2.12,<3", "loguru>=0.7,<1", "jinj
 [project.optional-dependencies]
 pipeline = ["triton-connector-raw-python"]
 export = ["ultralytics>=8.4.32,<9", "onnx>=1.17,<2"]
+tensorrt11 = ["nvidia-modelopt[onnx]>=0.46,<0.47"]
 onnx = ["onnxruntime>=1.19,<2", "onnx>=1.17,<2"]
 inference = ["tritonclient[grpc]>=2.56,<3"]
 visualization = ["fiftyone>=1.14"]

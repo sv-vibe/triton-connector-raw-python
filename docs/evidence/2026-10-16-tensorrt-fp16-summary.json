@@ -1,0 +1,117 @@
+{
+  "date": "2026-10-16",
+  "policy": 1,
+  "passed": false,
+  "frozen_thresholds_sha256": "17144cb40010d3cb71aeaa561a0c2b3040473a29b50fd9ba7c4c69c407594ee5",
+  "thresholds": {
+    "min_precision": 0.9876673713883016,
+    "min_recall": 0.9883597883597883,
+    "min_iou": 0.95,
+    "max_confidence_difference": 0.29224520921707153
+  },
+  "engine_sha256": "de3df5e0749a950c8770a5de78b39b54edb490f3fd0c9be04a2e75005e685cfe",
+  "manifest_sha256": "334b3e70ca007ef13a5b3b3bd14f24189424a08d16cddee0d1e13ce93c15cf6c",
+  "source_onnx_sha256": "fdb6ff6cb3fcec58798444bb9d0f2af6f814ea2d0e24bd45d6d039f22f952538",
+  "tensorrt_version": "11.3.0.99",
+  "modelopt_version": "0.46.0",
+  "fp16_compute_layer_count": 87,
+  "input_spec": {
+    "name": "images",
+    "data_type": "TYPE_FP32",
+    "dims": [
+      -1,
+      3,
+      640,
+      640
+    ],
+    "is_shape_tensor": false
+  },
+  "output_spec": {
+    "name": "output0",
+    "data_type": "TYPE_FP32",
+    "dims": [
+      -1,
+      84,
+      8400
+    ],
+    "is_shape_tensor": false
+  },
+  "calibration": [
+    {
+      "images": 500,
+      "passed": true,
+      "issues": [],
+      "precision": 0.9883679943602397,
+      "recall": 0.9890652557319224,
+      "max_confidence_difference": 0.29224520921707153
+    },
+    {
+      "images": 500,
+      "passed": true,
+      "issues": [],
+      "precision": 0.9883679943602397,
+      "recall": 0.9890652557319224,
+      "max_confidence_difference": 0.29224520921707153
+    },
+    {
+      "images": 500,
+      "passed": true,
+      "issues": [],
+      "precision": 0.9883679943602397,
+      "recall": 0.9890652557319224,
+      "max_confidence_difference": 0.29224520921707153
+    }
+  ],
+  "heldout": {
+    "images": 4500,
+    "passed": false,
+    "issues": [
+      "relative recall below threshold"
+    ],
+    "precision": 0.9884208120667327,
+    "recall": 0.9880444715199512,
+    "max_confidence_difference": 0.03660988807678223,
+    "baseline_map": 0.43988363060383606,
+    "candidate_map": 0.4390827312552087,
+    "map_drop": 0.0008008993486273708,
+    "map_passed": true,
+    "map_issues": []
+  },
+  "report_sha256": "fcbc1b92f5597d0cdab39dd8151abb54decf84513a8d47409050e07d60e9d563",
+  "selection_sha256": "887a232c945555502496ad6b658a92b7b7bb854dd675ca1400c130fe00f1cec6",
+  "environment": {
+    "triton_image_id": "sha256:350820308a0e62efbb22f9d4e5b29c970b7c7a54f7b275674e457e5fd8bab1a5",
+    "triton_server_metadata": {
+      "name": "triton",
+      "version": "2.73.0",
+      "extensions": [
+        "classification",
+        "sequence",
+        "model_repository",
+        "model_repository(unload_dependents)",
+        "schedule_policy",
+        "model_configuration",
+        "system_shared_memory",
+        "cuda_shared_memory",
+        "binary_tensor_data",
+        "parameters",
+        "statistics",
+        "trace",
+        "logging"
+      ]
+    }
+  },
+  "match_counts": {
+    "baseline_detections": 26264,
+    "candidate_detections": 26254,
+    "matched": 25950,
+    "minimum_matches_for_recall": 25959,
+    "match_deficit": 9
+  },
+  "native_batching": {
+    "passed": true,
+    "raw_max_box_difference": 0.0,
+    "raw_max_score_difference": 0.0,
+    "worker_batch_gt1_execution_delta": 6
+  }
+}

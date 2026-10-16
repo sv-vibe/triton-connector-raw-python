@@ -36,3 +36,11 @@ The completed bootstrap record remains unchanged. The separately approved perfor
 ## Router metrics and FP16 evaluation follow-up
 
 The implementation approved on 2026-10-16 is tracked in [its plan](metrics-fp16/plan.md), [ledger](metrics-fp16/progress.md), and [architecture record](metrics-fp16/architecture.json). Completed history above remains authoritative for the earlier tasks.
+
+## TensorRT 26.09 FP16 follow-up
+
+The native TensorRT follow-up is tracked in [its plan](tensorrt-2609-fp16/plan.md), [ledger](tensorrt-2609-fp16/progress.md), and [architecture record](tensorrt-2609-fp16/architecture.json). Historical ONNX qualification remains unchanged.
+
+Original native TensorRT experiment: implementation and functional verification passed, but the frozen 4,500-image candidate failed recall by nine matches; mAP loss passed. The [dated evidence](../../evidence/2026-10-16-tensorrt-fp16-verification.md) and [task ledger](tensorrt-2609-fp16/progress.md) preserve that decision.
+
+The user subsequently authorized less strict numerical checks and treating the issue as resolved. The native 26.09 FP16 example now opts into a 0.985 precision/recall floor; the same retained predictions pass while all integrity, tensor and mAP checks remain unchanged. This is documented acceptance under an amended tolerance after observing results, not a new blind evaluation.

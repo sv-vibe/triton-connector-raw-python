@@ -6,6 +6,7 @@ from typing import Any, Literal
 from loguru import logger
 
 from triton_deploy_tools.export.exporter import export_model
+from triton_deploy_tools.export.tensorrt_build import TensorRTBuildOptions
 from triton_deploy_tools.models.registry import YoloModelVariant
 
 
@@ -26,6 +27,7 @@ def convert_model(  # noqa: PLR0913
     max_queue_delay_microseconds: int = 0,
     instance_count: int = 1,
     trt_acceleration: bool = False,
+    tensorrt_options: TensorRTBuildOptions | None = None,
 ) -> list[Path]:
     """Convert a YOLO .pt model to Triton repository format.
 
@@ -45,6 +47,7 @@ def convert_model(  # noqa: PLR0913
         max_queue_delay_microseconds: Maximum server-side batch formation delay.
         instance_count: Number of inference model instances.
         trt_acceleration: Enable TensorRT execution accelerator for ONNX models.
+        tensorrt_options: Optional TensorRT 11 mixed precision accuracy policy.
 
     Returns:
         List of paths to created Triton model directories.
@@ -97,4 +100,5 @@ def convert_model(  # noqa: PLR0913
         max_queue_delay_microseconds=max_queue_delay_microseconds,
         instance_count=instance_count,
         trt_acceleration=trt_acceleration,
+        tensorrt_options=tensorrt_options,
     )

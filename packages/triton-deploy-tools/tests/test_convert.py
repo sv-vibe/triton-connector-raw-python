@@ -1,14 +1,19 @@
 """Tests for resolution validation and end2end NMS behavior in convert pipeline."""
 
+import argparse
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 from pydantic import ValidationError
+from triton_deploy_tools.cli.convert import build_parser
+from triton_deploy_tools.export.converter import convert_model
 from triton_deploy_tools.export.dali import (
     DALI_ENSEMBLE_SUFFIX,
     DALI_NMS_ENSEMBLE_SUFFIX,
     DaliPipelineConfig,
 )
+from triton_deploy_tools.export.tensorrt_build import TensorRTBuildOptions
 from triton_deploy_tools.models import YoloModelVariant
 
 
@@ -147,3 +152,39 @@ class TestEnd2endNmsExclusion:
         ensemble_config_path = repo_root / f"yolo11s{DALI_ENSEMBLE_SUFFIX}" / "config.pbtxt"
         config_text = ensemble_config_path.read_text()
         assert "nms_postprocess" not in config_text
+
+
+def test_convert_cli_parses_calibration_and_repeatable_fp32_exclusions() -> None:
+
+    parser = argparse.ArgumentParser()
+    build_parser(parser.add_subparsers())
+    args = parser.parse_args(
+        [
+            "convert",
+            "--weights",
+            "model.pt",
+            "--repository-root",
+            "repo",
+            "--format",
+            "tensorrt",
+            "--half",
+            "--trt-calibration-data",
+            "calibration",
+            "--trt-fp32-node",
+            "head.*",
+            "--trt-fp32-node",
+            "decode.*",
+        ]
+    )
+    assert args.trt_calibration_data == Path("calibration")
+    assert args.trt_fp32_node == ["head.*", "decode.*"]
+
+
+def test_convert_api_forwards_native_tensorrt_options(tmp_path: Path) -> None:
+
+    source = tmp_path / "model.pt"
+    source.write_bytes(b"weights")
+    options = TensorRTBuildOptions(fp32_nodes=("head.*",))
+    with patch("triton_deploy_tools.export.converter.export_model", return_value=[]) as exporter:
+        assert convert_model(source, tmp_path / "repo", fmt="tensorrt", half=True, tensorrt_options=options) == []
+    assert exporter.call_args.kwargs["tensorrt_options"] == options

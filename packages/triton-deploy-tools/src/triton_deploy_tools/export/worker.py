@@ -120,6 +120,14 @@ def _validate_nms(nms: NmsModelConfig | None, kind: str, *, end2end: bool) -> No
         raise ValueError("Explicit NMS configuration requires non-end-to-end detection")
 
 
+def _inference_dtype(dtype: TritonDataType | None, *, half: bool) -> TritonDataType:
+    if dtype is None:
+        return TritonDataType.TYPE_FP16 if half else TritonDataType.TYPE_FP32
+    if dtype not in {TritonDataType.TYPE_FP16, TritonDataType.TYPE_FP32}:
+        raise ValueError("Inference tensors support FP16 or FP32 only")
+    return dtype
+
+
 def build_worker_pipeline(  # noqa: PLR0913, PLR0915 - one ordered repository builder for all worker stages.
     repository_root: Path,
     inference_name: str,
@@ -133,6 +141,8 @@ def build_worker_pipeline(  # noqa: PLR0913, PLR0915 - one ordered repository bu
     inference_input: str | None = None,
     inference_output: str | None = None,
     half: bool = False,
+    inference_input_dtype: TritonDataType | None = None,
+    inference_output_dtype: TritonDataType | None = None,
     decoder_affine: bool = False,
     dali_num_threads: int = 4,
     dali_prefetch_queue_depth: int = 2,
@@ -146,8 +156,11 @@ def build_worker_pipeline(  # noqa: PLR0913, PLR0915 - one ordered repository bu
     Detection inference tensors use standard YOLO [1,4+C,N] or end-to-end
     [1,N,6] format. Classification uses ImageNet resize/crop/normalization.
     The returned manifest is directly usable in worker configuration.
+    Explicit inference dtypes override the legacy ``half`` fallback independently.
     """
     _validate_nms(nms, kind, end2end=end2end)
+    input_dtype = _inference_dtype(inference_input_dtype, half=half)
+    output_dtype = _inference_dtype(inference_output_dtype, half=half)
     if profile not in PROFILES:
         raise ValueError(f"Unsupported Triton profile: {profile}")
     if min(target_size) <= 0 or num_classes <= 0:
@@ -174,8 +187,7 @@ def build_worker_pipeline(  # noqa: PLR0913, PLR0915 - one ordered repository bu
         for tensor_name, intermediate in [("SCALE", "scale"), ("PAD_LEFT", "pad_left"), ("PAD_TOP", "pad_top")]:
             preprocessing_outputs.append(_geometry_tensor(tensor_name, profile))
             output_map[tensor_name] = intermediate
-    inference_dtype = TritonDataType.TYPE_FP16 if half else TritonDataType.TYPE_FP32
-    preprocessing_outputs[0] = preprocessing_outputs[0].model_copy(update={"data_type": inference_dtype})
+    preprocessing_outputs[0] = preprocessing_outputs[0].model_copy(update={"data_type": input_dtype})
     preprocessing_config = TritonModelConfig(
         name=preprocess,
         backend="dali",
@@ -187,7 +199,7 @@ def build_worker_pipeline(  # noqa: PLR0913, PLR0915 - one ordered repository bu
     )
     pre_dir = _write_config(repository_root, preprocessing_config)
     script = _classification_script(dali_config) if kind == "classification" else _detection_script(dali_config)
-    if half:
+    if input_dtype == TritonDataType.TYPE_FP16:
         script = script.replace("dtype=types.FLOAT,", "dtype=types.FLOAT16,")
         script = script.replace('output_layout="CHW", dtype=types.FLOAT)', 'output_layout="CHW", dtype=types.FLOAT16)')
     (pre_dir / "1" / "dali.py").write_text(script)
@@ -201,7 +213,7 @@ def build_worker_pipeline(  # noqa: PLR0913, PLR0915 - one ordered repository bu
             name=postprocess_name,
             backend="python",
             max_batch_size=0,
-            inputs=[TritonTensorSpec(name="INPUT_LOGITS", data_type=inference_dtype, dims=[1, num_classes])],
+            inputs=[TritonTensorSpec(name="INPUT_LOGITS", data_type=output_dtype, dims=[1, num_classes])],
             outputs=[_tensor("OUTPUT_CLASSIFICATION", [num_classes])],
             instance_kind=TritonInstanceKind.KIND_CPU,
             instance_count=classification_instance_count,
@@ -220,7 +232,7 @@ def build_worker_pipeline(  # noqa: PLR0913, PLR0915 - one ordered repository bu
             inputs=[
                 TritonTensorSpec(
                     name="DETECTIONS",
-                    data_type=inference_dtype if end2end else TritonDataType.TYPE_FP32,
+                    data_type=output_dtype if end2end else TritonDataType.TYPE_FP32,
                     dims=[1, -1, 6],
                 ),
                 _geometry_tensor("SCALE", profile),
@@ -241,7 +253,7 @@ def build_worker_pipeline(  # noqa: PLR0913, PLR0915 - one ordered repository bu
             nms_config = build_nms_model_config(nms or NmsModelConfig()).model_copy(
                 update={"name": f"{inference_name}_worker_nms", "instance_count": nms_instance_count},
             )
-            nms_config.inputs[0] = nms_config.inputs[0].model_copy(update={"data_type": inference_dtype})
+            nms_config.inputs[0] = nms_config.inputs[0].model_copy(update={"data_type": output_dtype})
             nms_dir = _write_config(repository_root, nms_config)
             (nms_dir / "1" / "model.py").write_text(
                 (Path(__file__).parent / "scripts" / "nms_postprocess.py").read_text(),

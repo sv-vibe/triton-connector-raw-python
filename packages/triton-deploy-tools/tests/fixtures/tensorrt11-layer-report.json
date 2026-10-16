@@ -1,0 +1,296 @@
+{
+  "Layers": [
+    {
+      "Name": "/model.0/conv/Conv_myl0_2",
+      "LayerType": "correlation",
+      "Inputs": [
+        {
+          "Name": "/model.0/conv/Conv_output_0.1_28_myl0",
+          "Dimensions": [
+            -1,
+            4,
+            640,
+            640
+          ],
+          "Strides": [
+            1638400,
+            1,
+            2560,
+            4
+          ],
+          "StrideOrder": [
+            3,
+            0,
+            2,
+            1
+          ],
+          "Datatype": "Half",
+          "Format": "(NHWC) Channel major format"
+        }
+      ],
+      "Constants": [
+        {
+          "Name": "__mye35090_dconst_myl0",
+          "Dimensions": [
+            32,
+            4,
+            3,
+            3
+          ],
+          "Strides": [
+            36,
+            1,
+            12,
+            4
+          ],
+          "StrideOrder": [
+            3,
+            0,
+            2,
+            1
+          ],
+          "Datatype": "Half",
+          "Format": "(NHWC) Channel major format"
+        },
+        {
+          "Name": "__mye43178_const_myl0",
+          "Dimensions": [
+            1
+          ],
+          "Strides": [
+            1
+          ],
+          "StrideOrder": [
+            0
+          ],
+          "Datatype": "Float",
+          "Format": "(Linear) Row major linear format"
+        },
+        {
+          "Name": "__mye43182_const_myl0",
+          "Dimensions": [
+            1
+          ],
+          "Strides": [
+            1
+          ],
+          "StrideOrder": [
+            0
+          ],
+          "Datatype": "Float",
+          "Format": "(Linear) Row major linear format"
+        },
+        {
+          "Name": "__mye30657dconst_myl0",
+          "Dimensions": [
+            1,
+            32,
+            1,
+            1
+          ],
+          "Strides": [
+            32,
+            1,
+            32,
+            32
+          ],
+          "StrideOrder": [
+            3,
+            0,
+            2,
+            1
+          ],
+          "Datatype": "Half",
+          "Format": "(NHWC) Channel major format"
+        }
+      ],
+      "Outputs": [
+        {
+          "Name": "__myln_k_arg__bb1_29_myl0",
+          "Dimensions": [
+            -1,
+            32,
+            320,
+            320
+          ],
+          "Strides": [
+            3276800,
+            1,
+            10240,
+            32
+          ],
+          "StrideOrder": [
+            3,
+            0,
+            2,
+            1
+          ],
+          "Datatype": "Half",
+          "Format": "(NHWC) Channel major format"
+        }
+      ],
+      "TacticName": "sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_f16f16_f16f16_f16_nhwckrsc_nhwc_tilesize128x32x64_stage1_warpsize4x1x1_g1_tensor16x8x16_aligna4_alignc8",
+      "StreamId": 0,
+      "Metadata": "[ONNX Layer: /model.0/conv/Conv]"
+    },
+    {
+      "Name": "/model.10/m/m.0/attn/MatMul_myl0_80",
+      "LayerType": "gemm",
+      "Inputs": [
+        {
+          "Name": "/model.10/m/m.0/attn/Transpose_first_transpose_output.1_myl0",
+          "Dimensions": [
+            -1,
+            400,
+            32
+          ],
+          "Strides": [
+            12800,
+            32,
+            1
+          ],
+          "StrideOrder": [
+            2,
+            1,
+            0
+          ],
+          "Datatype": "Half",
+          "Format": "(Linear) Row major linear format"
+        },
+        {
+          "Name": "/model.10/m/m.0/attn/Split_output_1.1_myl0",
+          "Dimensions": [
+            -1,
+            32,
+            400
+          ],
+          "Strides": [
+            12800,
+            400,
+            1
+          ],
+          "StrideOrder": [
+            2,
+            1,
+            0
+          ],
+          "Datatype": "Half",
+          "Format": "(Linear) Row major linear format"
+        }
+      ],
+      "Constants": [
+        {
+          "Name": "__mye26083/model.10/m/m.0/attn/MatMul_alpha_myl0",
+          "Dimensions": [
+            1
+          ],
+          "Strides": [
+            1
+          ],
+          "StrideOrder": [
+            0
+          ],
+          "Datatype": "Float",
+          "Format": "(Linear) Row major linear format"
+        },
+        {
+          "Name": "__mye26084/model.10/m/m.0/attn/MatMul_beta_myl0",
+          "Dimensions": [
+            1
+          ],
+          "Strides": [
+            1
+          ],
+          "StrideOrder": [
+            0
+          ],
+          "Datatype": "Float",
+          "Format": "(Linear) Row major linear format"
+        }
+      ],
+      "Outputs": [
+        {
+          "Name": "__mye26080_myl0",
+          "Dimensions": [
+            -1,
+            400,
+            400
+          ],
+          "Strides": [
+            160000,
+            400,
+            1
+          ],
+          "StrideOrder": [
+            2,
+            1,
+            0
+          ],
+          "Datatype": "Half",
+          "Format": "(Linear) Row major linear format"
+        }
+      ],
+      "TacticName": "sm80_xmma_gemm_f16f16_f16f16_f16_nn_n_tilesize256x128x32_stage3_warpsize4x2x1_tensor16x8x16",
+      "StreamId": 0,
+      "Metadata": "[ONNX Layer: /model.10/m/m.0/attn/MatMul]"
+    },
+    {
+      "Name": "__myl_CastReplConc_myl0_1",
+      "LayerType": "kgen",
+      "Inputs": [
+        {
+          "Name": "images",
+          "Dimensions": [
+            -1,
+            3,
+            640,
+            640
+          ],
+          "Strides": [
+            1228800,
+            409600,
+            640,
+            1
+          ],
+          "StrideOrder": [
+            3,
+            2,
+            1,
+            0
+          ],
+          "Datatype": "Float",
+          "Format": "(Linear) Row major linear format"
+        }
+      ],
+      "Constants": [],
+      "Outputs": [
+        {
+          "Name": "/model.0/conv/Conv_output_0.1_28_myl0",
+          "Dimensions": [
+            -1,
+            4,
+            640,
+            640
+          ],
+          "Strides": [
+            1638400,
+            1,
+            2560,
+            4
+          ],
+          "StrideOrder": [
+            3,
+            0,
+            2,
+            1
+          ],
+          "Datatype": "Half",
+          "Format": "(NHWC) Channel major format"
+        }
+      ],
+      "TacticName": "__myl_CastReplConc_0xb34d6f9539745f652e2ca763db72e8ba",
+      "StreamId": 0,
+      "Metadata": "[ONNX Layer: images_cast_to_fp16]\u001f[ONNX Layer: /model.0/conv/Conv]"
+    }
+  ]
+}
