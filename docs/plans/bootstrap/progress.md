@@ -32,3 +32,7 @@
 ## Follow-up performance work
 
 The completed bootstrap record remains unchanged. The separately approved performance implementation is tracked in [the performance plan](../performance/plan.md), its [ledger](../performance/progress.md), and its [architecture record](../performance/architecture.json). Client requests remain single-image; inference batching belongs exclusively to Triton.
+
+## Router metrics and FP16 evaluation follow-up
+
+The implementation approved on 2026-10-16 is tracked in [its plan](metrics-fp16/plan.md), [ledger](metrics-fp16/progress.md), and [architecture record](metrics-fp16/architecture.json). Completed history above remains authoritative for the earlier tasks.

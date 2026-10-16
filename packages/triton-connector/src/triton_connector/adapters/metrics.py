@@ -16,6 +16,7 @@ from triton_contracts.ports import MetricSink, MetricsRecorder
 from tritonclient.utils import InferenceServerException
 
 from triton_connector.adapters.triton import GrpcClient, json_mapping, translate_triton_error
+from triton_connector.policy import metric_catalog as catalog
 from triton_connector.policy.metrics import MetricsAccumulator
 
 if TYPE_CHECKING:
@@ -43,10 +44,10 @@ class ProcessMetricsSampler:
         """Read process statistics outside the event loop."""
         started = time.perf_counter()
         await asyncio.sleep(0)
-        self.recorder.gauge("worker", "event_loop_delay_ms", (time.perf_counter() - started) * 1000)
+        self.recorder.gauge("worker", catalog.EVENT_LOOP_DELAY_MS.measure, (time.perf_counter() - started) * 1000)
         cpu, rss = await asyncio.to_thread(self._process_stats)
-        self.recorder.gauge("worker", "cpu_percent", cpu)
-        self.recorder.gauge("worker", "rss_bytes", rss)
+        self.recorder.gauge("worker", catalog.CPU_PERCENT.measure, cpu)
+        self.recorder.gauge("worker", catalog.RSS_BYTES.measure, rss)
 
     def _process_stats(self) -> tuple[float, float]:
         return self.process.cpu_percent(), float(self.process.memory_info().rss)
@@ -76,15 +77,15 @@ class TritonMetricsSampler:
         if value < 0 or not math.isfinite(value):
             raise PermanentError("Triton statistics must be finite nonnegative counters")
         if (component, measure) not in self._previous and len(self._previous) >= self.max_series:
-            self.recorder.increment("metrics", "triton_series_dropped")
+            self.recorder.increment("metrics", catalog.TRITON_SERIES_DROPPED.measure)
             return
-        self.recorder.gauge(component, measure, value)
+        self.recorder.gauge(component, catalog.TRITON_STAT.resolve(measure), value)
         previous = self._previous.get((component, measure))
         if previous is not None and now > previous[0]:
             delta = value - previous[1] if value >= previous[1] else value
             if value < previous[1]:
-                self.recorder.increment(component, "counter_resets")
-            self.recorder.gauge(component, measure + "_per_second", delta / (now - previous[0]))
+                self.recorder.increment(component, catalog.COUNTER_RESETS.measure)
+            self.recorder.gauge(component, catalog.TRITON_RATE.resolve(measure), delta / (now - previous[0]))
         self._previous[(component, measure)] = (now, value)
 
     async def sample(self) -> None:
@@ -152,15 +153,15 @@ class PrometheusMetricsSampler:
             for family in text_string_to_metric_families(response.text):
                 for sample in family.samples:
                     if count >= self.max_samples:
-                        self.recorder.increment("metrics", "prometheus_samples_dropped")
+                        self.recorder.increment("metrics", catalog.PROMETHEUS_SAMPLES_DROPPED.measure)
                         return
                     if not math.isfinite(sample.value):
-                        self.recorder.increment("metrics", "invalid_samples")
+                        self.recorder.increment("metrics", catalog.INVALID_SAMPLES.measure)
                         count += 1
                         continue
                     labels = ",".join(f"{key}={value}" for key, value in sorted(sample.labels.items()))
                     component = f"prometheus/{self.url}/{labels}"
-                    self.recorder.gauge(component, sample.name, sample.value)
+                    self.recorder.gauge(component, catalog.PROMETHEUS_SAMPLE.resolve(sample.name), sample.value)
                     count += 1
         except ValueError as error:
             raise PermanentError("Malformed Prometheus exposition") from error
@@ -202,7 +203,7 @@ class MetricsPublisher:
         try:
             await self.sink.write(tuple(self.buffer))
         except (RetryableError, OSError) as error:
-            self.accumulator.increment("metrics", "publish_failures")
+            self.accumulator.increment("metrics", catalog.PUBLISH_FAILURES.measure)
             logger.warning("Metric publication failed: {}", error)
         else:
             self.buffer.clear()
@@ -214,13 +215,13 @@ class MetricsPublisher:
                 async with asyncio.timeout(self.sampler_timeout_s):
                     await sampler.sample()
             except (RetryableError, PermanentError, OSError) as error:
-                self.accumulator.increment("metrics", "sample_failures")
+                self.accumulator.increment("metrics", catalog.SAMPLE_FAILURES.measure)
                 logger.warning("Metric sampling failed: {}", error)
         snapshot = self.accumulator.snapshot(time.time_ns() // 1_000_000)
         for metric in snapshot:
             if len(self.buffer) >= self.max_buffer:
                 self.buffer.popleft()
-                self.accumulator.increment("metrics", "buffer_dropped")
+                self.accumulator.increment("metrics", catalog.BUFFER_DROPPED.measure)
             self.buffer.append(metric)
         await self.flush()
 

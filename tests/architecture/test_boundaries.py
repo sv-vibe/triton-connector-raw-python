@@ -114,6 +114,7 @@ def test_allowed_relative_initializer_import_is_resolved_inside_package() -> Non
         "tensorflow",
         "keras",
         "jax",
+        "pycocotools",
     ],
 )
 def test_export_sdks_are_forbidden_throughout_runtime(module: str, dependency: str) -> None:

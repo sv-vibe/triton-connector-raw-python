@@ -9,3 +9,7 @@ Ruff exceptions are limited to conflicting formatter/docstring rules (`COM812`, 
 Build all distributions with `uv build --all-packages`. Validate wheels in an isolated environment outside the source tree, including CLI help and generated template resources. Default worker installation must not pull Torch, Ultralytics or FiftyOne. Installed artifacts and source-tree tests are separate checks.
 
 A passing test command that skipped required assets is not evidence for those assets. Record dated commands, results, exceptions, GPU/client/image provenance, review findings and unresolved acceptance gaps in `docs/evidence`. Do not put transient counts or performance measurements into evergreen instructions.
+
+The `metrics-catalog` quality gate compares the generated [runtime metric catalog](metrics.md) with code-owned definitions and checks built-in emission coverage. It runs in quick hooks and CI. Tests verify that stale rows, uncatalogued emissions and changed aggregation kinds are rejected; regeneration is explicit through `uv run --no-sync python scripts/check_metrics_catalog.py --write`.
+
+COCO evaluation is an optional deployment-tools capability (`evaluation` extra). The root development environment includes its evaluator for real synthetic annotation tests. Model-weight accuracy acceptance additionally requires paired real predictions, annotation/category provenance and disjoint calibration/validation populations; a portable evaluator test does not establish model accuracy.

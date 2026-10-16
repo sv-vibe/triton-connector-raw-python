@@ -17,6 +17,7 @@ EXPORT_SDK_PREFIXES = (
     "tensorflow",
     "keras",
     "jax",
+    "pycocotools",
 )
 EFFECT_MODULE_ROOTS = frozenset(
     {

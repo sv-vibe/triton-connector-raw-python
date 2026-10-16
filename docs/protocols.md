@@ -41,7 +41,7 @@ Retain a complete current state history or republish a snapshot before starting 
 
 ## Custom Python implementations
 
-Factories are trusted application configuration in `module:factory` form, called with no arguments. Install their module in the worker environment. They must return objects implementing the stated methods; inheritance is optional:
+Factories are trusted application configuration in `module:factory` form. Install their module in the worker environment. They must return objects implementing the stated methods; inheritance is optional. Existing factories are called with no arguments. Router factories may additionally accept a keyword-only `metrics: MetricsRecorder` argument; bootstrap injects the same bounded recorder used by the worker and publisher. Factory signatures are checked before invocation, and exceptions raised inside a factory propagate without retrying construction.
 
 | Configuration | Required methods | Contract |
 | --- | --- | --- |
@@ -64,6 +64,8 @@ On graceful shutdown, intake stops and queued/in-flight work drains for `drain_t
 
 ## Metrics
 
-Every metric is a Redis entry with exactly `component`, `measure`, `ts`, `value`. `ts` is UTC epoch milliseconds; `value` is a finite numeric string. Stage durations use milliseconds; RSS uses bytes; rates use events/second. The recorder emits counters, gauges and bounded-sample latency summaries; buffers and series cardinality are bounded, with overflow/failure counters.
+The [runtime metric catalog](metrics.md) lists emitted names, component patterns, aggregation kinds, units and emission conditions, including dynamic Triton/Prometheus families. It also contains a custom-router example. The generated inventory and source-emission coverage are checked by the normal quality gate; use `uv run --no-sync python scripts/check_metrics_catalog.py --write` after intentionally updating definitions.
+
+Every metric is a Redis entry with exactly `component`, `measure`, `ts`, `value`. `ts` is UTC epoch milliseconds; `value` is a finite numeric string. Stage durations use milliseconds; RSS uses bytes. Triton counter rates retain the source unit per second, so duration-counter rates use nanoseconds/second. The recorder emits counters, gauges and bounded-sample summaries; buffers and series cardinality are bounded, with overflow/failure counters. Custom routers record synchronously through `MetricsRecorder` without network calls; publication remains asynchronous and best effort.
 
 Worker metrics cover intake, recovery, pending/active work, queue waiting/age, eviction/expiry, state bootstrap/size, load/route/inference/publication durations, retries, per-model failures, terminal statuses and shutdown. Process sampling covers RSS, CPU and loop delay. Triton statistics include endpoint/model/version counters, timing phases and reset-safe rates. Configuring `metrics.triton_metrics_urls` adds GPU/server Prometheus series (labels included in component). Missing server permissions/endpoints produce visible sampling failures while inference continues. Metrics delivery is best effort with a bounded buffer, not an audit log; a crash or overflow may lose measurements.

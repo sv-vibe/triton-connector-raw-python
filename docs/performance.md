@@ -31,6 +31,29 @@ Producer and collector run concurrently on separate Redis connections. Latency s
 
 `compare_detection_parity` requires the exact expected image IDs. It matches detections one-to-one by descending same-class IoU with deterministic ties. The reference defaults require at least 99% baseline-relative precision and recall, matching IoU at least 0.95, and absolute confidence difference at most 0.02. Missing/duplicate images, failed inference and nonfinite detections cannot pass. Reports retain unmatched detection indices and confidence drift. This compares inference behavior against FP32; it is not accuracy against ground truth.
 
+### Diagnosing and evaluating FP16
+
+Use the reference runner with `--mode parity` to compare a fixed corpus without load probes or Redis. It starts an owned server for each precision, retains predictions, matched indices/IoU/coordinate and confidence differences, and records effective thresholds, artifact hashes and server identity. `--precision fp32` selects only the baseline; `--precision fp16` or `both` also runs the FP32 baseline required for comparison. `--image-offset` selects a later lexical slice, with the count taken from `performance.max_images`; missing population entries fail validation.
+
+`parity_by_precision` is an optional mapping from `fp32` or `fp16` to complete `ParityThresholds` values. An absent entry uses the existing `parity` configuration. Both search and final confirmation use this same resolution rule. No permissive FP16 profile is enabled automatically. Keep matching IoU distinct from NMS IoU and inference confidence thresholds.
+
+Add `--annotations /data/annotations/instances_val2017.json` to collect a separate low-threshold prediction set and run official COCO bounding-box evaluation. Install deployment tools with the `evaluation` extra for this mode; it is present in the root development environment. The AP pass uses confidence 0.001, class-agnostic NMS IoU 0.45 and at most 300 predictions per image; COCO evaluates standard maxDets `[1, 10, 100]`. Production pipeline defaults remain confidence 0.25, NMS IoU 0.45 and 300 predictions. `build_worker_pipeline(..., nms=NmsModelConfig(...))` supports explicit detection postprocessing settings for evaluation. Operating-threshold parity and AP have separate artifacts and predictions.
+
+```bash
+uv run --no-sync python scripts/benchmark_reference.py \
+  --config /data/reference.json --mode parity \
+  --annotations /data/annotations/instances_val2017.json \
+  --image-offset 500 --output /data/heldout-report.json
+```
+
+Configure `performance.max_images: 4500` for this held-out invocation. The approved reference calibration uses the first 500 COCO val2017 images, three repetitions on each supported server profile. `freeze_calibration` in `triton_deploy_tools.benchmarks.calibration` validates the six reports and freezes minimum precision/recall and maximum confidence difference, keeping matching IoU 0.95. Supply the other 4,500 image identities explicitly; overlapping populations, inconsistent artifacts/checkpoints and incomplete evidence are rejected. Freeze limits before viewing held-out results. A failed held-out test remains a rejection, without recalibrating against those images.
+
+An accepted opt-in profile requires complete held-out parity and `FP32 mAP@[0.50:0.95] - FP16 mAP@[0.50:0.95] <= 0.005` on each profile. This is 0.5 percentage points, not 0.5 percent relative loss. Record checkpoint, image and annotation hashes, canonical category mapping, effective postprocessing and evaluator versions. Successful empty predictions remain in the population; failed or missing images cannot be represented as successful empty output. A low AP difference alone does not establish numerical parity.
+
+`accept_fp16_profiles` checks both supported profiles against the frozen calibration. AP evidence must identify the same model artifacts, server image and image bytes as operating parity; only the intentional NMS confidence configuration difference is allowed. Missing provenance and malformed digests fail acceptance. Older reports remain readable, but incomplete AP provenance cannot establish acceptance.
+
+FP16 can change NMS survivors when nearby scores tie or box IoU crosses the suppression threshold. Consequently, matched final detection confidence differences can exceed the differences at corresponding raw model anchors. Diagnose preprocessing, raw outputs and suppression decisions before interpreting a failed final-detection gate or selecting precision-specific limits.
+
 `coordinate_search` evaluates a baseline, then varies one coordinate at a time around the best eligible candidate within a configurable trial budget. Its evaluator owns deployment and measurement. Only complete successful accounting, finite positive throughput, acceptable p99, parity, memory, stable backlog and actual server batching evidence can qualify a candidate. The baseline is retained when no candidate reaches the configured improvement target. The [reference runner](../scripts/benchmark_reference.py) connects these operations with task-owned services and measured load search; see its `--help` and the [reference YAML example](../examples/reference-performance.yaml).
 
 Run the owned-service reference workflow with exported model artifacts and a fixed corpus:
@@ -58,4 +81,4 @@ The search includes FP32/FP16, Triton maximum batch sizes and queue delays, work
 
 Use task-owned services and each supported profile's matching client environment. The GPU integration suite covers singleton FP32/FP16 requests, geometry, varied JPEG shapes, empty detections and per-image association under actual dynamic batching. Portable tests cover configuration, export capacity, benchmark accounting, parity and tuning rejection gates. Preserve dated measurements separately from this guide; fixture success alone establishes no YOLO throughput or precision claim.
 
-The [implementation verification record](evidence/2026-10-16-performance-verification.md) contains the reference workload results, rejected configurations, provenance and measurement limits.
+The [implementation verification record](evidence/2026-10-16-performance-verification.md) contains the reference workload results, rejected configurations, provenance and measurement limits. The [FP16 follow-up](evidence/2026-10-16-metrics-fp16-verification.md) records the causal diagnosis, frozen calibration, held-out parity and annotated accuracy decisions.

@@ -1,13 +1,16 @@
 """Load explicitly configured extension factories at the composition boundary."""
 
 from importlib import import_module
-from typing import TYPE_CHECKING, cast
+from inspect import signature
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from triton_contracts.ports import MetricsRecorder
 
-def load_factory(target: str, required_methods: tuple[str, ...]) -> object:
+
+def load_factory(target: str, required_methods: tuple[str, ...], *, metrics: "MetricsRecorder | None" = None) -> object:
     """Instantiate a trusted module:factory and check its structural surface.
 
     Plugins are opaque external Python interfaces. Runtime structural checks guard
@@ -20,7 +23,19 @@ def load_factory(target: str, required_methods: tuple[str, ...]) -> object:
     factory: object = getattr(module, attribute, None)
     if not callable(factory):
         raise TypeError(f"Plugin factory is not callable: {target}")
-    instance = cast("Callable[[], object]", factory)()
+    callable_factory: Callable[..., object] = factory
+    arguments: dict[str, object] = {}
+    if metrics is not None:
+        # Check binding before invoking. A TypeError from plugin code must propagate
+        # without retrying a constructor that may already have performed effects.
+        factory_signature = signature(callable_factory)
+        try:
+            factory_signature.bind(metrics=metrics)
+        except TypeError:
+            factory_signature.bind()
+        else:
+            arguments["metrics"] = metrics
+    instance = callable_factory(**arguments)
     for method in required_methods:
         if not callable(getattr(instance, method, None)):
             raise TypeError(f"Plugin {target} must implement {method}()")

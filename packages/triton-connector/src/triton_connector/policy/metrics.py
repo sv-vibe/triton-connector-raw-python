@@ -6,6 +6,8 @@ from dataclasses import dataclass, field
 
 from triton_contracts.events import Metric
 
+from triton_connector.policy import metric_catalog as catalog
+
 
 @dataclass(slots=True)
 class _Series:
@@ -71,15 +73,16 @@ class MetricsAccumulator:
             if series.kind != "histogram":
                 metrics.append(Metric(component, measure, ts_ms, series.value))
                 continue
+            count_suffix, sum_suffix, *percentile_suffixes = catalog.HISTOGRAM_SUFFIXES
             metrics.extend(
                 (
-                    Metric(component, measure + "_count", ts_ms, float(series.count)),
-                    Metric(component, measure + "_sum", ts_ms, series.value),
+                    Metric(component, measure + "_" + count_suffix, ts_ms, float(series.count)),
+                    Metric(component, measure + "_" + sum_suffix, ts_ms, series.value),
                 )
             )
             ordered = sorted(series.samples)
-            for suffix, percentile in (("p50", 0.50), ("p95", 0.95), ("p99", 0.99)):
+            for suffix, percentile in zip(percentile_suffixes, (0.50, 0.95, 0.99), strict=True):
                 index = max(0, math.ceil(percentile * len(ordered)) - 1)
                 metrics.append(Metric(component, measure + "_" + suffix, ts_ms, ordered[index]))
-        metrics.append(Metric("metrics", "dropped_series", ts_ms, float(self.dropped_series)))
+        metrics.append(Metric("metrics", catalog.DROPPED_SERIES.measure, ts_ms, float(self.dropped_series)))
         return tuple(metrics)

@@ -29,6 +29,7 @@ from triton_contracts.ports import (
 )
 
 from triton_connector.policy import PriorityScheduler, SkippedReference, StateStore
+from triton_connector.policy import metric_catalog as catalog
 
 
 class WorkerSettings(BaseModel):
@@ -161,7 +162,7 @@ class Worker:
                 )
                 if not drained:
                     logger.warning("Worker drain deadline reached; uncommitted inputs remain pending")
-                    self.metrics.increment(self.component, "drain_timeouts")
+                    self.metrics.increment(self.component, catalog.DRAIN_TIMEOUTS.measure)
                 for task in drained:
                     task.result()
             finally:
@@ -176,7 +177,9 @@ class Worker:
         async def initialize() -> None:
             started = self._monotonic()
             self._apply_state(await self._retry(self.state_source.bootstrap))
-            self.metrics.observe(self.component, "state_bootstrap_ms", (self._monotonic() - started) * 1000)
+            self.metrics.observe(
+                self.component, catalog.STATE_BOOTSTRAP_MS.measure, (self._monotonic() - started) * 1000
+            )
             await self._recover_pending()
 
         await self._until_stop(initialize, heartbeat)
@@ -225,7 +228,7 @@ class Worker:
             except RetryableError:
                 if attempt + 1 == self.settings.retry_attempts or self._stop.is_set():
                     raise
-                self.metrics.increment(self.component, "retries")
+                self.metrics.increment(self.component, catalog.RETRIES.measure)
                 delay = min(self.settings.retry_backoff_s * 2**attempt, self.settings.retry_max_backoff_s)
                 try:
                     await asyncio.wait_for(self._stop.wait(), timeout=delay)
@@ -240,7 +243,7 @@ class Worker:
             messages = await self._retry(
                 lambda: self.transport.read(self.settings.read_count, self.settings.read_block_ms)
             )
-            self.metrics.observe(self.component, "input_read_ms", (self._monotonic() - started) * 1000)
+            self.metrics.observe(self.component, catalog.INPUT_READ_MS.measure, (self._monotonic() - started) * 1000)
             skipped = self._enqueue(messages)
             del messages
             for reference in skipped:
@@ -266,9 +269,9 @@ class Worker:
         try:
             self._state.apply(updates)
         except PermanentError:
-            self.metrics.increment(self.component, "state_capacity_errors")
+            self.metrics.increment(self.component, catalog.STATE_CAPACITY_ERRORS.measure)
             raise
-        self.metrics.gauge(self.component, "state_keys", float(len(self._state)))
+        self.metrics.gauge(self.component, catalog.STATE_KEYS.measure, float(len(self._state)))
 
     async def _state_loop(self) -> None:
         while not self._stop.is_set():
@@ -289,11 +292,11 @@ class Worker:
 
     def _enqueue(self, messages: Sequence[RawMessage]) -> tuple[SkippedReference, ...]:
         skipped: list[SkippedReference] = []
-        self.metrics.increment(self.component, "received", float(len(messages)))
+        self.metrics.increment(self.component, catalog.RECEIVED.measure, float(len(messages)))
         for message in messages:
             key = message.stream, message.entry_id
             if key in self._live:
-                self.metrics.increment(self.component, "duplicates")
+                self.metrics.increment(self.component, catalog.DUPLICATES.measure)
                 continue
             self._live.add(key)
             # The adapter is pure. Decode only to extract capture time, then drop
@@ -306,7 +309,7 @@ class Worker:
             except Exception:  # noqa: BLE001 -- A producer/plugin boundary; dispatch publishes the error.
                 logger.exception("Event adapter failed while extracting capture time")
             skipped.extend(self._queue.enqueue(message.reference(timestamp), self._wall_time_ms()))
-        self.metrics.gauge(self.component, "pending", float(len(self._queue)))
+        self.metrics.gauge(self.component, catalog.PENDING.measure, float(len(self._queue)))
         self._wake.set()
         return tuple(skipped)
 
@@ -327,11 +330,13 @@ class Worker:
                 task = asyncio.create_task(self._process(decision.reference), name="worker-image")
                 self._active.add(task)
                 task.add_done_callback(lambda _: self._wake.set())
-            self.metrics.gauge(self.component, "pending", float(len(self._queue)))
-            self.metrics.gauge(self.component, "in_flight", float(len(self._active)))
+            self.metrics.gauge(self.component, catalog.PENDING.measure, float(len(self._queue)))
+            self.metrics.gauge(self.component, catalog.IN_FLIGHT.measure, float(len(self._active)))
             oldest = self._queue.oldest_enqueue_ms
             self.metrics.gauge(
-                self.component, "oldest_queue_wait_ms", 0.0 if oldest is None else float(self._wall_time_ms() - oldest)
+                self.component,
+                catalog.OLDEST_QUEUE_WAIT_MS.measure,
+                0.0 if oldest is None else float(self._wall_time_ms() - oldest),
             )
             if self._stop.is_set() and not len(self._queue) and not self._active:
                 return
@@ -354,7 +359,7 @@ class Worker:
     async def _fetch(self, reference: MessageRef) -> RawMessage:
         started = self._monotonic()
         source = await self._retry(lambda: self.transport.fetch(reference))
-        self.metrics.observe(self.component, "input_fetch_ms", (self._monotonic() - started) * 1000)
+        self.metrics.observe(self.component, catalog.INPUT_FETCH_MS.measure, (self._monotonic() - started) * 1000)
         if source is None:
             raise PermanentError(f"Pending source entry was deleted: {reference.stream}/{reference.entry_id}")
         return source
@@ -362,23 +367,29 @@ class Worker:
     async def _skip(self, skipped: SkippedReference) -> None:
         source = await self._fetch(skipped.reference)
         await self._publish(Outcome(source, "skipped", reason=skipped.reason, completed_at_ms=self._wall_time_ms()))
-        self.metrics.increment(self.component, f"skipped_{skipped.reason}")
+        self.metrics.increment(self.component, catalog.SKIPPED.resolve(skipped.reason))
 
     async def _process(self, reference: MessageRef) -> None:
         source = await self._fetch(reference)
         snapshot = self._state.snapshot()
         started = self._monotonic()
         try:
-            self.metrics.observe(self.component, "image_age_ms", float(self._wall_time_ms() - reference.image_time_ms))
-            self.metrics.observe(self.component, "redis_wait_ms", float(self._wall_time_ms() - reference.enqueued_ms))
+            self.metrics.observe(
+                self.component, catalog.IMAGE_AGE_MS.measure, float(self._wall_time_ms() - reference.image_time_ms)
+            )
+            self.metrics.observe(
+                self.component, catalog.REDIS_WAIT_MS.measure, float(self._wall_time_ms() - reference.enqueued_ms)
+            )
             event = self.event_adapter.decode(source)
             route_started = self._monotonic()
             targets = self.router.route(event, snapshot)
-            self.metrics.observe(self.component, "route_ms", (self._monotonic() - route_started) * 1000)
+            self.metrics.observe(self.component, catalog.ROUTE_MS.measure, (self._monotonic() - route_started) * 1000)
             if targets:
                 load_started = self._monotonic()
                 jpeg = await self._retry(lambda: self.image_loader.load(event.image_source))
-                self.metrics.observe(self.component, "image_load_ms", (self._monotonic() - load_started) * 1000)
+                self.metrics.observe(
+                    self.component, catalog.IMAGE_LOAD_MS.measure, (self._monotonic() - load_started) * 1000
+                )
                 results = await self._fanout(targets, jpeg)
                 failures = sum(result.error is not None for result in results)
                 status: Literal["completed", "error", "partial"] = (
@@ -399,7 +410,7 @@ class Worker:
             if not isinstance(error, (PermanentError, RetryableError, ValueError, OSError)):
                 logger.exception("Unexpected image processing failure for {}/{}", source.stream, source.entry_id)
             outcome = self._error_outcome(source, snapshot, str(error))
-        self.metrics.observe(self.component, "processing_ms", (self._monotonic() - started) * 1000)
+        self.metrics.observe(self.component, catalog.PROCESSING_MS.measure, (self._monotonic() - started) * 1000)
         await self._publish(outcome)
 
     def _error_outcome(self, source: RawMessage, snapshot: RoutingSnapshot, reason: str) -> Outcome:
@@ -431,8 +442,10 @@ class Worker:
                     logger.exception("Unexpected inference failure for {}", target.model)
                 result = ModelResult(target.model, target.version, "error", error=str(error))
             elapsed = (self._monotonic() - started) * 1000
-            self.metrics.observe(target.model, "inference_ms", elapsed)
-            self.metrics.increment(target.model, "errors" if result.error else "completed")
+            self.metrics.observe(target.model, catalog.INFERENCE_MS.measure, elapsed)
+            self.metrics.increment(
+                target.model, catalog.MODEL_RESULT.resolve("errors" if result.error else "completed")
+            )
             return replace(result, elapsed_ms=elapsed)
 
     async def _publish(self, outcome: Outcome) -> None:
@@ -441,7 +454,7 @@ class Worker:
         started = self._monotonic()
         if not await self._retry(lambda: self.transport.commit(outcome)):
             raise OwnershipLost(f"Atomic publication ownership lost for {key!r}")
-        self.metrics.observe(self.component, "outcome_write_ms", (self._monotonic() - started) * 1000)
+        self.metrics.observe(self.component, catalog.OUTCOME_WRITE_MS.measure, (self._monotonic() - started) * 1000)
         del self._retained[key]
         self._live.remove(key)
-        self.metrics.increment(self.component, outcome.status)
+        self.metrics.increment(self.component, catalog.OUTCOME.resolve(outcome.status))

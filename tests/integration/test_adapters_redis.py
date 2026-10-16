@@ -15,6 +15,83 @@ from triton_contracts.events import Metric, Outcome, RawMessage, StateUpdate
 pytestmark = pytest.mark.integration
 
 
+async def test_router_custom_metrics_share_composed_publisher(
+    redis_client: Redis, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A configured router records into the same accumulator that reaches Redis."""
+    import sys  # noqa: PLC0415 -- Test-local extension module.
+    from types import ModuleType  # noqa: PLC0415
+    from unittest.mock import AsyncMock, Mock  # noqa: PLC0415
+
+    from triton_connector.bootstrap.composition import run_application  # noqa: PLC0415
+    from triton_connector.bootstrap.config import AppSettings  # noqa: PLC0415
+    from triton_contracts.events import ImageEvent, ModelTarget, RoutingSnapshot  # noqa: PLC0415
+    from triton_contracts.ports import MetricsRecorder  # noqa: PLC0415
+
+    class RecordingRouter:
+        def __init__(self, metrics: MetricsRecorder) -> None:
+            self.metrics = metrics
+            self.calls = 0
+
+        def route(self, event: ImageEvent, state: RoutingSnapshot) -> tuple[ModelTarget, ...]:
+            del event, state
+            self.calls += 1
+            self.metrics.increment("router/custom", "decisions")
+            self.metrics.gauge("router/custom", "last_decision", float(self.calls))
+            self.metrics.observe("router/custom", "selection_ms", float(self.calls))
+            return ()
+
+    def factory(*, metrics: MetricsRecorder) -> RecordingRouter:
+        return RecordingRouter(metrics)
+
+    plugin = ModuleType("owned_router_metrics_plugin")
+    monkeypatch.setattr(plugin, "create", factory, raising=False)
+    monkeypatch.setitem(sys.modules, plugin.__name__, plugin)
+    endpoint = Mock(get_inference_statistics=AsyncMock(return_value={"model_stats": []}), close=AsyncMock())
+    monkeypatch.setattr("triton_connector.adapters.triton.create_grpc_client", lambda _: endpoint)
+    settings = AppSettings.model_validate(
+        {
+            "redis_url": f"unix://{redis_client.connection_pool.connection_kwargs['path']}",
+            "models": {"unused": {"name": "unused"}},
+            "plugins": {"router": f"{plugin.__name__}:create"},
+            "metrics": {"interval_s": 0.01, "pipeline_size": 2},
+            "worker": {"read_block_ms": 10, "state_block_ms": 10, "drain_timeout_s": 1},
+        }
+    )
+    for _ in range(2):
+        await redis_client.xadd("images", {b"image_bytes": b"jpeg"})
+    stop = asyncio.Event()
+    task = asyncio.create_task(run_application(settings, install_signal_handlers=False, stop=stop))
+    try:
+        async with asyncio.timeout(5):
+            while await redis_client.xlen("predictions") != 2:
+                if task.done():
+                    task.result()
+                await asyncio.sleep(0.01)
+    finally:
+        stop.set()
+        async with asyncio.timeout(5):
+            await task
+    rows = [fields for _, fields in await redis_client.xrange("metrics")]
+    assert rows
+    assert all(set(fields) == {b"component", b"measure", b"ts", b"value"} for fields in rows)
+    custom = {
+        fields[b"measure"].decode(): float(fields[b"value"])
+        for fields in rows
+        if fields[b"component"] == b"router/custom"
+    }
+    assert custom == {
+        "decisions": 2,
+        "last_decision": 2,
+        "selection_ms_count": 2,
+        "selection_ms_sum": 3,
+        "selection_ms_p50": 1,
+        "selection_ms_p95": 2,
+        "selection_ms_p99": 2,
+    }
+    assert (await redis_client.xpending("images", settings.group))["pending"] == 0
+
+
 def transport(client: Redis, consumer: str) -> RedisStreamTransport:
     return RedisStreamTransport(binary_client(client), "images", "results", "workers", consumer)
 

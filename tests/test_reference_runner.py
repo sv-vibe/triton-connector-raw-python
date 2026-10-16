@@ -1,5 +1,7 @@
 """Portable reference configuration and owned repository preparation."""
 
+import hashlib
+import json
 from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
@@ -10,8 +12,10 @@ from pydantic import ValidationError
 from triton_connector.api import encode_outcome
 from triton_contracts.events import Outcome, RawMessage
 from triton_contracts.models import ModelSpec
+from triton_deploy_tools.benchmarks.coco import COCO_CATEGORY_IDS, COCO_CATEGORY_NAMES, ServingProvenance
 from triton_deploy_tools.benchmarks.performance import PerformanceConfig, PerformancePhase, PerformanceResult
 from triton_deploy_tools.benchmarks.tuning import CandidateMeasurement, PerformanceCandidate, TuningConfig
+from triton_deploy_tools.export.nms import NmsModelConfig
 from triton_deploy_tools.models.detection import Detection, ImageDetectionResult
 
 from scripts.benchmark_reference import (
@@ -24,6 +28,7 @@ from scripts.benchmark_reference import (
     measurement,
     prepare_repository,
 )
+from tests.evaluation_helpers import serving_snapshot
 
 
 def _config(root: Path, **updates: object) -> ReferenceConfig:
@@ -293,3 +298,228 @@ def test_every_fresh_server_runs_full_parity_before_probes_and_confirmation(
     with pytest.raises(ValueError, match="fresh full-corpus parity"):
         runner._confirm(PerformanceCandidate())
     assert calls[-1] == "parity:8"
+
+
+def test_precision_threshold_overrides_preserve_strict_defaults(tmp_path: Path) -> None:
+    config = _config(tmp_path, parity_by_precision={"fp16": {"min_precision": 0.98}})
+    assert config.parity_thresholds("fp16").min_precision == 0.98
+    assert config.parity_thresholds("fp32").min_precision == 0.99
+
+
+def test_parity_only_uses_owned_lifecycle_without_performance(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    runner = object.__new__(ReferenceRunner)
+    runner.config = _config(tmp_path)
+    runner.checkpoint_sha256 = "a" * 64
+    runner.ids = ["image.jpg"]
+    runner.images = (SimpleNamespace(sha256="b" * 64),)
+    calls: list[str] = []
+    ports = _Ports.model_validate({f"{port}/tcp": [{"HostPort": "1"}] for port in (8000, 8001, 8002)})
+
+    @contextmanager
+    def serve(candidate: PerformanceCandidate) -> Generator[tuple[ModelSpec, _Ports, dict[str, str]]]:
+        calls.append(candidate.precision)
+        yield ModelSpec(name=candidate.precision), ports, {}
+
+    async def predict(spec: ModelSpec, _concurrency: int) -> tuple[list[ImageDetectionResult], list[str]]:
+        return [ImageDetectionResult(image_path="image.jpg", model_name=spec.name, detections=[])], []
+
+    monkeypatch.setattr(runner, "_serve", serve)
+    monkeypatch.setattr(runner, "_predict", predict)
+    report = runner.run_parity()
+    assert report.passed
+    assert calls == ["fp32", "fp16"]
+    assert report.trials[1].parity.thresholds == runner.config.parity_thresholds("fp16")
+    assert report.trials[0].predictions[0].image_path == "image.jpg"
+
+
+def test_preparation_uses_explicit_ap_nms_without_altering_default(tmp_path: Path) -> None:
+    _source(tmp_path)
+    prepare_repository(
+        tmp_path / "ap", _config(tmp_path), PerformanceCandidate(), nms=NmsModelConfig(confidence_threshold=0.001)
+    )
+    prepare_repository(tmp_path / "normal", _config(tmp_path), PerformanceCandidate())
+    ap = (tmp_path / "ap/yolo11s_fp32_worker_nms/config.pbtxt").read_text()
+    normal = (tmp_path / "normal/yolo11s_fp32_worker_nms/config.pbtxt").read_text()
+    assert 'string_value: "0.001"' in ap
+    assert 'string_value: "0.25"' in normal
+
+
+def test_search_and_confirmation_share_precision_override(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    runner = object.__new__(ReferenceRunner)
+    runner.config = _config(
+        tmp_path, offered_rates_fps=[30], parity_by_precision={"fp16": {"max_confidence_difference": 0.03}}
+    )
+    runner.ids = ["image.jpg"]
+    runner.images = ()
+    runner.probes = []
+    baseline = Detection(x1=0, y1=0, x2=10, y2=10, confidence=0.5, class_id=0)
+    runner.baseline_predictions = [
+        ImageDetectionResult(image_path="image.jpg", model_name="fp32", detections=[baseline])
+    ]
+    ports = _Ports.model_validate({f"{port}/tcp": [{"HostPort": "1"}] for port in (8000, 8001, 8002)})
+
+    @contextmanager
+    def serve(_candidate: PerformanceCandidate) -> Generator[tuple[ModelSpec, _Ports, dict[str, str]]]:
+        yield ModelSpec(name="fp16"), ports, {}
+
+    async def predict(_spec: ModelSpec, _concurrency: int) -> tuple[list[ImageDetectionResult], list[str]]:
+        return [
+            ImageDetectionResult(
+                image_path="image.jpg",
+                model_name="fp16",
+                detections=[baseline.model_copy(update={"confidence": 0.525})],
+            )
+        ], []
+
+    measurements: list[bool] = []
+
+    async def measure(
+        _candidate: PerformanceCandidate, _spec: ModelSpec, _ports: _Ports, _rate: float, *, probe: bool
+    ) -> PerformanceResult:
+        measurements.append(probe)
+        return _result()
+
+    monkeypatch.setattr(runner, "_serve", serve)
+    monkeypatch.setattr(runner, "_predict", predict)
+    monkeypatch.setattr(runner, "_measure", measure)
+    candidate = PerformanceCandidate(precision="fp16")
+    assert runner.evaluate(candidate).parity_passed
+    _, confirmation = runner._confirm(candidate)
+    assert confirmation.passed
+    assert confirmation.thresholds == runner.probes[0].parity.thresholds
+    assert confirmation.max_confidence_difference > runner.config.parity.max_confidence_difference
+
+    assert measurements == [True, False]
+
+
+def _drift_snapshot(snapshot: ServingProvenance, drift: str | None) -> ServingProvenance:
+    if drift in {"weights", "preprocess"}:
+        path = "model.onnx" if drift == "weights" else "fixture_worker_preprocess/1/dali.py"
+        snapshot = snapshot.model_copy(update={"artifact_sha256": {**snapshot.artifact_sha256, path: "e" * 64}})
+    elif drift == "nms":
+        config = snapshot.nms_config.replace('"0.45"', '"0.9"')
+        snapshot = snapshot.model_copy(
+            update={
+                "nms_config": config,
+                "artifact_sha256": {
+                    **snapshot.artifact_sha256,
+                    snapshot.nms_config_path: hashlib.sha256(config.encode()).hexdigest(),
+                },
+            }
+        )
+    elif drift == "server":
+        snapshot = snapshot.model_copy(update={"server_image_id": "sha256:" + "d" * 64})
+    elif drift == "corpus":
+        snapshot = snapshot.model_copy(update={"corpus_sha256": {"image.jpg": "e" * 64}})
+    return snapshot
+
+
+@pytest.mark.parametrize(
+    ("failed_ap", "drift"),
+    [
+        (False, None),
+        (True, None),
+        (False, "weights"),
+        (False, "preprocess"),
+        (False, "server"),
+        (False, "corpus"),
+        (False, "nms"),
+        (False, "missing"),
+    ],
+)
+def test_annotation_mode_separates_operating_parity_and_ap_predictions(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, *, failed_ap: bool, drift: str | None
+) -> None:
+    runner = object.__new__(ReferenceRunner)
+    runner.config = _config(tmp_path)
+    runner.checkpoint_sha256 = "a" * 64
+    runner.ids = ["image.jpg"]
+    runner.images = (SimpleNamespace(sha256="b" * 64),)
+    annotation_path = tmp_path / "annotations.json"
+    annotation_path.write_text(
+        json.dumps(
+            {
+                "images": [{"id": 1, "file_name": "image.jpg", "width": 10, "height": 10}],
+                "categories": [
+                    {"id": category, "name": name}
+                    for category, name in zip(COCO_CATEGORY_IDS, COCO_CATEGORY_NAMES, strict=True)
+                ],
+                "annotations": [
+                    {"id": 1, "image_id": 1, "category_id": 1, "bbox": [0, 0, 10, 10], "area": 100, "iscrowd": 0}
+                ],
+            }
+        )
+    )
+    ports = _Ports.model_validate({f"{port}/tcp": [{"HostPort": "1"}] for port in (8000, 8001, 8002)})
+    calls: list[tuple[str, float | None]] = []
+
+    @contextmanager
+    def serve(
+        candidate: PerformanceCandidate, *, nms: NmsModelConfig | None = None
+    ) -> Generator[tuple[ModelSpec, _Ports, dict[str, str]]]:
+        calls.append((candidate.precision, nms.confidence_threshold if nms is not None else None))
+        snapshot = serving_snapshot(
+            candidate.precision,
+            nms.confidence_threshold if nms is not None else 0.25,
+            profile=runner.config.profile,
+            corpus={"image.jpg": "b" * 64},
+        )
+        if nms is not None and candidate.precision == "fp16":
+            snapshot = _drift_snapshot(snapshot, drift)
+        ports.provenance = None if drift == "missing" else snapshot
+        ports.image_id = snapshot.server_image_id
+        yield ModelSpec(name=candidate.precision), ports, snapshot.artifact_sha256
+
+    async def predict(spec: ModelSpec, _concurrency: int) -> tuple[list[ImageDetectionResult], list[str]]:
+        if failed_ap and calls[-1][1] is not None:
+            return [], ["image.jpg"]
+        return [
+            ImageDetectionResult(
+                image_path="image.jpg",
+                model_name=spec.name,
+                detections=[Detection(x1=0, y1=0, x2=10, y2=10, confidence=0.9, class_id=0)],
+            )
+        ], []
+
+    monkeypatch.setattr(runner, "_serve", serve)
+    monkeypatch.setattr(runner, "_predict", predict)
+    report = runner.run_parity(annotations=annotation_path)
+    assert report.passed is (not failed_ap and drift is None)
+    assert calls == [("fp32", None), ("fp16", None), ("fp32", 0.001), ("fp16", 0.001)]
+    assert all(trial.parity.passed for trial in report.trials)
+    if drift is not None:
+        assert report.accuracy is None
+        assert report.trials[1].ap_provenance_issues
+    elif failed_ap:
+        assert report.accuracy is None
+        assert report.trials[1].ap_failed_image_ids == ["image.jpg"]
+    else:
+        assert report.accuracy is not None
+        assert report.accuracy.baseline.inference.confidence_threshold == 0.001
+        assert report.accuracy.passed
+
+
+def test_owned_repository_snapshot_binds_actual_generated_nms(tmp_path: Path) -> None:
+    _source(tmp_path)
+    runner = object.__new__(ReferenceRunner)
+    runner.config = _config(tmp_path)
+    runner.ids = ["image.jpg"]
+    runner.images = (SimpleNamespace(sha256="a" * 64),)
+    ports = _Ports.model_validate({f"{port}/tcp": [{"HostPort": "1"}] for port in (8000, 8001, 8002)})
+    ports.image_id = "sha256:" + "f" * 64
+
+    @contextmanager
+    def serve(root: Path, _config: ReferenceConfig) -> Generator[_Ports]:
+        assert (root / "yolo11s_fp32/1/model.onnx").exists()
+        yield ports
+
+    runner.docker = SimpleNamespace(serve=serve)
+    with runner._serve(PerformanceCandidate(), nms=NmsModelConfig(confidence_threshold=0.001)) as (
+        _,
+        served,
+        artifacts,
+    ):
+        assert served.provenance is not None
+        assert served.provenance.artifact_sha256 == artifacts
+        assert served.provenance.nms_settings().confidence_threshold == 0.001
+        assert served.provenance.corpus_sha256 == {"image.jpg": "a" * 64}

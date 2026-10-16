@@ -26,6 +26,7 @@ dev = [
   "ruff", "mypy", "pyright", "vulture", "import-linter", "pre-commit",
   "pytest", "pytest-asyncio", "pytest-cov", "hypothesis",
   "types-PyYAML", "types-psutil", "types-requests", "types-tqdm",
+  "pycocotools>=2.0.10,<3",
 ]
 
 [tool.ruff]
@@ -115,6 +116,7 @@ source_modules = ["triton_connector", "triton_contracts"]
 forbidden_modules = [
   "torch", "torchvision", "onnx", "onnxruntime", "ultralytics", "fiftyone",
   "tensorrt", "tensorflow", "keras", "jax",
+  "pycocotools",
 ]
 
 

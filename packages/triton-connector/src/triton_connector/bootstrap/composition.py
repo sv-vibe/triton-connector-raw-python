@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, cast
 from redis.asyncio import Redis
 from triton_contracts.events import ModelResult, ModelTarget
 from triton_contracts.models import ModelSpec
-from triton_contracts.ports import EventAdapter, Router
+from triton_contracts.ports import EventAdapter, MetricsRecorder, Router
 
 from triton_connector.adapters.events import DefaultEventAdapter, FileImageLoader
 from triton_connector.adapters.metrics import (
@@ -67,8 +67,10 @@ class Extensions:
     prediction_decoder: PredictionDecoder
 
 
-def build_extensions(settings: AppSettings) -> Extensions:
+def build_extensions(settings: AppSettings, *, metrics: MetricsRecorder | None = None) -> Extensions:
     """Build structural extensions from trusted configuration factories."""
+    if metrics is None:
+        metrics = MetricsAccumulator(max_samples=settings.metrics.max_samples, max_series=settings.metrics.max_series)
     plugins = settings.plugins
     custom = {
         kind: cast("PredictionDecoder", load_factory(factory, ("validate_metadata", "decode")))
@@ -95,7 +97,7 @@ def build_extensions(settings: AppSettings) -> Extensions:
         cast("EventAdapter", load_factory(plugins.event_adapter, ("decode",)))
         if plugins.event_adapter
         else DefaultEventAdapter(**settings.event.model_dump()),
-        cast("Router", load_factory(plugins.router, ("route",)))
+        cast("Router", load_factory(plugins.router, ("route",), metrics=metrics))
         if plugins.router
         else MetadataStateRouter(rule, targets),
         cast("StateDecoder", load_factory(plugins.state_decoder, ("decode",)))
@@ -129,7 +131,8 @@ async def run_application(
     stop: asyncio.Event | None = None,
 ) -> None:
     """Run until requested shutdown; own only clients and handlers created here."""
-    extensions = build_extensions(settings)
+    metrics = MetricsAccumulator(max_samples=settings.metrics.max_samples, max_series=settings.metrics.max_series)
+    extensions = build_extensions(settings, metrics=metrics)
     async with AsyncExitStack() as resources:
         # Redis's generic overloaded constructor is isolated at this SDK boundary.
         factory = cast("Callable[..., object]", getattr(Redis, "from_url"))  # noqa: B009 -- Opaque SDK overload.
@@ -137,7 +140,6 @@ async def run_application(
         resources.push_async_callback(client.aclose)
         inference = TritonInferenceClient(settings.models, decoder=extensions.prediction_decoder)
         resources.push_async_callback(inference.close)
-        metrics = MetricsAccumulator(max_samples=settings.metrics.max_samples, max_series=settings.metrics.max_series)
         transport = RedisStreamTransport(
             client,
             settings.input_stream,

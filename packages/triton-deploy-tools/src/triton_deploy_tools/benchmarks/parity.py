@@ -20,6 +20,18 @@ class ParityThresholds(BaseModel):
     max_confidence_difference: float = Field(default=0.02, ge=0.0)
 
 
+class DetectionMatch(BaseModel):
+    """One same-class matched pair in original-image coordinates."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", allow_inf_nan=False)
+
+    baseline_index: int = Field(ge=0)
+    candidate_index: int = Field(ge=0)
+    iou: float = Field(ge=0, le=1)
+    confidence_difference: float = Field(ge=0)
+    coordinate_difference: tuple[float, float, float, float]
+
+
 class ImageParityResult(BaseModel):
     """Deterministic matches and unmatched detection indices in one image."""
 
@@ -27,6 +39,7 @@ class ImageParityResult(BaseModel):
 
     image_id: str
     matched_count: int
+    matches: list[DetectionMatch] = Field(default_factory=list[DetectionMatch])
     unmatched_baseline_indices: list[int]
     unmatched_candidate_indices: list[int]
     max_confidence_difference: float
@@ -38,6 +51,7 @@ class DetectionParityReport(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     passed: bool
+    thresholds: ParityThresholds = Field(default_factory=ParityThresholds)
     issues: list[str]
     per_image: list[ImageParityResult]
     precision: float
@@ -57,7 +71,8 @@ def _coverage_issues(label: str, ids: Sequence[str], expected: set[str]) -> list
     return issues
 
 
-def _valid_detection(detection: Detection) -> bool:
+def valid_detection(detection: Detection) -> bool:
+    """Check finite scores and positive finite box area without casting coordinates."""
     numbers = (detection.x1, detection.y1, detection.x2, detection.y2, detection.confidence)
     scores = detection.all_class_scores or ()
     if not all(math.isfinite(value) for value in (*numbers, *scores)):
@@ -86,8 +101,8 @@ def _compare_image(
     candidate: list[Detection],
     thresholds: ParityThresholds,
 ) -> ImageParityResult:
-    references = [(index, detection) for index, detection in enumerate(baseline) if _valid_detection(detection)]
-    predictions = [(index, detection) for index, detection in enumerate(candidate) if _valid_detection(detection)]
+    references = [(index, detection) for index, detection in enumerate(baseline) if valid_detection(detection)]
+    predictions = [(index, detection) for index, detection in enumerate(candidate) if valid_detection(detection)]
     pairs = sorted(
         (-_iou(reference, prediction), reference_index, prediction_index)
         for reference_index, reference in references
@@ -97,11 +112,27 @@ def _compare_image(
     reference_used: set[int] = set()
     candidate_used: set[int] = set()
     confidence_difference = 0.0
+    matches: list[DetectionMatch] = []
     for negative_iou, reference_index, prediction_index in pairs:
         if -negative_iou < thresholds.min_iou:
             break
         if reference_index in reference_used or prediction_index in candidate_used:
             continue
+        reference, prediction = baseline[reference_index], candidate[prediction_index]
+        matches.append(
+            DetectionMatch(
+                baseline_index=reference_index,
+                candidate_index=prediction_index,
+                iou=-negative_iou,
+                confidence_difference=abs(reference.confidence - prediction.confidence),
+                coordinate_difference=(
+                    prediction.x1 - reference.x1,
+                    prediction.y1 - reference.y1,
+                    prediction.x2 - reference.x2,
+                    prediction.y2 - reference.y2,
+                ),
+            )
+        )
         reference_used.add(reference_index)
         candidate_used.add(prediction_index)
         confidence_difference = max(
@@ -111,6 +142,7 @@ def _compare_image(
     return ImageParityResult(
         image_id=image_id,
         matched_count=len(reference_used),
+        matches=matches,
         unmatched_baseline_indices=[index for index in range(len(baseline)) if index not in reference_used],
         unmatched_candidate_indices=[index for index in range(len(candidate)) if index not in candidate_used],
         max_confidence_difference=confidence_difference,
@@ -147,7 +179,7 @@ def compare_detection_parity(
     for label, results in (("baseline", baseline), ("candidate", candidate)):
         issues.extend(_coverage_issues(label, [result.image_path for result in results], expected))
         for result in results:
-            invalid = [index for index, detection in enumerate(result.detections) if not _valid_detection(detection)]
+            invalid = [index for index, detection in enumerate(result.detections) if not valid_detection(detection)]
             if invalid:
                 issues.append(f"{label} invalid detection indices for {result.image_path}: {invalid}")
     baseline_by_id = {result.image_path: result.detections for result in baseline}
@@ -170,6 +202,7 @@ def compare_detection_parity(
         issues.append("matched confidence difference exceeds threshold")
     return DetectionParityReport(
         passed=not issues,
+        thresholds=limits,
         issues=issues,
         per_image=per_image,
         precision=precision,

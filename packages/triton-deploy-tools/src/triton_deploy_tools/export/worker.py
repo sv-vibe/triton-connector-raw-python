@@ -115,6 +115,11 @@ def pipe():
     )
 
 
+def _validate_nms(nms: NmsModelConfig | None, kind: str, *, end2end: bool) -> None:
+    if nms is not None and (kind != "detection" or end2end):
+        raise ValueError("Explicit NMS configuration requires non-end-to-end detection")
+
+
 def build_worker_pipeline(  # noqa: PLR0913, PLR0915 - one ordered repository builder for all worker stages.
     repository_root: Path,
     inference_name: str,
@@ -123,6 +128,7 @@ def build_worker_pipeline(  # noqa: PLR0913, PLR0915 - one ordered repository bu
     profile: Literal["25.03", "26.09"] = "26.09",
     target_size: tuple[int, int] = (640, 640),
     end2end: bool = False,
+    nms: NmsModelConfig | None = None,
     num_classes: int = 1000,
     inference_input: str | None = None,
     inference_output: str | None = None,
@@ -141,6 +147,7 @@ def build_worker_pipeline(  # noqa: PLR0913, PLR0915 - one ordered repository bu
     [1,N,6] format. Classification uses ImageNet resize/crop/normalization.
     The returned manifest is directly usable in worker configuration.
     """
+    _validate_nms(nms, kind, end2end=end2end)
     if profile not in PROFILES:
         raise ValueError(f"Unsupported Triton profile: {profile}")
     if min(target_size) <= 0 or num_classes <= 0:
@@ -231,7 +238,7 @@ def build_worker_pipeline(  # noqa: PLR0913, PLR0915 - one ordered repository bu
         )
         rescale_input = "raw"
         if not end2end:
-            nms_config = build_nms_model_config(NmsModelConfig()).model_copy(
+            nms_config = build_nms_model_config(nms or NmsModelConfig()).model_copy(
                 update={"name": f"{inference_name}_worker_nms", "instance_count": nms_instance_count},
             )
             nms_config.inputs[0] = nms_config.inputs[0].model_copy(update={"data_type": inference_dtype})

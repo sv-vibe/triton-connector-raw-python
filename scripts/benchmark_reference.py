@@ -30,6 +30,16 @@ from triton_connector.api import decode_outcome, run
 from triton_contracts.events import Outcome
 from triton_contracts.models import ModelSpec
 from triton_deploy_tools._optional import sdk
+from triton_deploy_tools.benchmarks.coco import (
+    CocoAccuracyReport,
+    CocoEvaluationReport,
+    CocoInferenceSettings,
+    PairedServingProvenance,
+    ServingProvenance,
+    compare_coco_accuracy,
+    compare_serving_provenance,
+    evaluate_coco,
+)
 from triton_deploy_tools.benchmarks.parity import (
     DetectionParityReport,
     ParityThresholds,
@@ -45,6 +55,7 @@ from triton_deploy_tools.benchmarks.tuning import (
     coordinate_search,
     measurement_rejections,
 )
+from triton_deploy_tools.export.nms import NmsModelConfig
 from triton_deploy_tools.export.worker import PROFILES, build_worker_pipeline
 from triton_deploy_tools.inference.detection_io import collect_image_paths
 from triton_deploy_tools.models.detection import Detection, ImageDetectionResult
@@ -67,11 +78,19 @@ class ReferenceConfig(BaseModel):
     performance: PerformanceConfig = Field(default_factory=PerformanceConfig)
     tuning: TuningConfig = Field(default_factory=TuningConfig)
     parity: ParityThresholds = Field(default_factory=ParityThresholds)
+    parity_by_precision: dict[Literal["fp32", "fp16"], ParityThresholds] = Field(
+        default_factory=dict[Literal["fp32", "fp16"], ParityThresholds]
+    )
+    image_offset: int = Field(default=0, ge=0)
     offered_rates_fps: tuple[float, ...] = (30, 60, 100, 150, 200, 300, 400)
     probe_warmup_s: float = Field(default=2.0, ge=0)
     probe_duration_s: float = Field(default=5.0, gt=0)
     readiness_timeout_s: float = Field(default=180.0, gt=0)
     shutdown_timeout_s: float = Field(default=45.0, gt=0)
+
+    def parity_thresholds(self, precision: Literal["fp32", "fp16"]) -> ParityThresholds:
+        """Resolve the same effective limits for search, confirmation and diagnostics."""
+        return self.parity_by_precision.get(precision, self.parity)
 
     @model_validator(mode="after")
     def validate_reference(self) -> "ReferenceConfig":
@@ -119,6 +138,37 @@ class ReferenceReport(BaseModel):
     resource_scope: str = "rss_bytes: benchmark/worker process plus owned Redis; GPU memory: visible device total"
 
 
+class ParityTrial(BaseModel):
+    """Predictions and immutable serving evidence for a single precision."""
+
+    candidate: PerformanceCandidate
+    artifact_sha256: dict[str, str]
+    environment: dict[str, JsonValue]
+    predictions: list[ImageDetectionResult]
+    failed_image_ids: list[str]
+    parity: DetectionParityReport
+    ap_predictions: list[ImageDetectionResult] | None = None
+    ap_failed_image_ids: list[str] = Field(default_factory=list)
+    ap_artifact_sha256: dict[str, str] = Field(default_factory=dict)
+    ap_environment: dict[str, JsonValue] = Field(default_factory=dict)
+    coco: CocoEvaluationReport | None = None
+    provenance: ServingProvenance | None = None
+    ap_provenance: ServingProvenance | None = None
+    ap_provenance_issues: list[str] = Field(default_factory=list)
+
+
+class ParityOnlyReport(BaseModel):
+    """Full corpus comparison without load probes or Redis startup."""
+
+    config: ReferenceConfig
+    checkpoint_sha256: str
+    corpus_sha256: dict[str, str]
+    trials: list[ParityTrial]
+    passed: bool
+    annotations: Path | None = None
+    accuracy: CocoAccuracyReport | None = None
+
+
 class _Port(BaseModel):
     host_port: str = Field(alias="HostPort")
 
@@ -129,6 +179,7 @@ class _Ports(BaseModel):
     metrics: list[_Port] = Field(alias="8002/tcp", min_length=1)
     image_id: str = ""
     server_metadata: dict[str, JsonValue] = Field(default_factory=dict)
+    provenance: ServingProvenance | None = None
 
 
 def _digest(path: Path) -> str:
@@ -136,7 +187,9 @@ def _digest(path: Path) -> str:
         return hashlib.file_digest(source, "sha256").hexdigest()
 
 
-def prepare_repository(root: Path, config: ReferenceConfig, candidate: PerformanceCandidate) -> ModelSpec:
+def prepare_repository(
+    root: Path, config: ReferenceConfig, candidate: PerformanceCandidate, *, nms: NmsModelConfig | None = None
+) -> ModelSpec:
     """Copy supplied artifacts and alter only owned serving configuration."""
     name = config.fp16_model if candidate.precision == "fp16" else config.fp32_model
     source = config.repository / name
@@ -166,6 +219,7 @@ def prepare_repository(root: Path, config: ReferenceConfig, candidate: Performan
         profile=config.profile,
         target_size=config.target_size,
         half=candidate.precision == "fp16",
+        nms=nms,
         inference_input=str(proto.input[0].name),
         inference_output=str(proto.output[0].name),
         dali_num_threads=candidate.dali_num_threads,
@@ -450,7 +504,9 @@ class ReferenceRunner:
             and self.checkpoint_sha256 != config.expected_checkpoint_sha256
         ):
             raise ValueError("Checkpoint SHA256 differs from expected_checkpoint_sha256")
-        paths = sorted(collect_image_paths(config.image_dir))[: config.performance.max_images]
+        paths = sorted(collect_image_paths(config.image_dir))[
+            config.image_offset : config.image_offset + config.performance.max_images
+        ]
         if len(paths) != config.performance.max_images:
             raise ValueError("Reference corpus must contain the configured number of images")
         self.images = tuple(CorpusImage(path, _digest(path), config.performance.max_image_bytes) for path in paths)
@@ -554,14 +610,26 @@ class ReferenceRunner:
             )
 
     @contextmanager
-    def _serve(self, candidate: PerformanceCandidate) -> Generator[tuple[ModelSpec, _Ports, dict[str, str]]]:
+    def _serve(
+        self, candidate: PerformanceCandidate, *, nms: NmsModelConfig | None = None
+    ) -> Generator[tuple[ModelSpec, _Ports, dict[str, str]]]:
         with tempfile.TemporaryDirectory(prefix="reference-models-") as temporary:
             root = Path(temporary) / "models"
-            spec = prepare_repository(root, self.config, candidate)
+            spec = prepare_repository(root, self.config, candidate, nms=nms)
             artifacts = {
                 str(path.relative_to(root)): _digest(path) for path in sorted(root.rglob("*")) if path.is_file()
             }
             with self.docker.serve(root, self.config) as ports:
+                nms_config_path = f"{spec.name}_nms/config.pbtxt"
+                ports.provenance = ServingProvenance(
+                    profile=self.config.profile,
+                    precision=candidate.precision,
+                    server_image_id=ports.image_id,
+                    artifact_sha256=artifacts,
+                    corpus_sha256=dict(zip(self.ids, (image.sha256 for image in self.images), strict=True)),
+                    nms_config_path=nms_config_path,
+                    nms_config=(root / nms_config_path).read_text(),
+                )
                 yield (
                     spec.model_copy(update={"endpoint": f"127.0.0.1:{ports.grpc[0].host_port}", "timeout_s": 120.0}),
                     ports,
@@ -581,7 +649,7 @@ class ReferenceRunner:
                 predictions,
                 expected_image_ids=self.ids,
                 failed_image_ids=failures,
-                thresholds=self.config.parity,
+                thresholds=self.config.parity_thresholds(candidate.precision),
             )
             rates: list[PerformanceResult] = []
             for rate in self.config.offered_rates_fps:
@@ -636,12 +704,116 @@ class ReferenceRunner:
                 predictions,
                 expected_image_ids=self.ids,
                 failed_image_ids=failures,
-                thresholds=self.config.parity,
+                thresholds=self.config.parity_thresholds(candidate.precision),
             )
             if not parity.passed:
                 raise ValueError(f"Confirmation model failed fresh full-corpus parity: {parity.issues}")
             result = asyncio.run(self._measure(candidate, spec, ports, evidence.chosen_rate_fps, probe=False))
             return result, parity
+
+    def _ap_provenance(self, trial: ParityTrial) -> PairedServingProvenance | None:
+        if trial.provenance is None or trial.ap_provenance is None:
+            trial.ap_provenance_issues.append("Operating/AP serving provenance is missing")
+            return None
+        pair = PairedServingProvenance(operating=trial.provenance, ap=trial.ap_provenance)
+        trial.ap_provenance_issues.extend(compare_serving_provenance(pair))
+        corpus = dict(zip(self.ids, (image.sha256 for image in self.images), strict=True))
+        if (pair.operating.artifact_sha256, pair.ap.artifact_sha256, pair.operating.corpus_sha256) != (
+            trial.artifact_sha256,
+            trial.ap_artifact_sha256,
+            corpus,
+        ):
+            trial.ap_provenance_issues.append("AP provenance does not bind the recorded artifacts or corpus")
+        if (pair.operating.server_image_id, pair.ap.server_image_id) != (
+            trial.environment.get("triton_image_id"),
+            trial.ap_environment.get("triton_image_id"),
+        ):
+            trial.ap_provenance_issues.append("AP provenance does not bind the recorded server images")
+        return pair
+
+    def run_parity(
+        self, *, precision: Literal["fp32", "fp16", "both"] = "both", annotations: Path | None = None
+    ) -> ParityOnlyReport:
+        """Run a fresh owned server per precision and preserve all predictions."""
+        trials: list[ParityTrial] = []
+        baseline: list[ImageDetectionResult] | None = None
+        baseline_failures: list[str] = []
+        precisions: tuple[Literal["fp32", "fp16"], ...] = ("fp32",) if precision == "fp32" else ("fp32", "fp16")
+        for selected in precisions:
+            candidate = PerformanceCandidate(precision=selected)
+            with self._serve(candidate) as (spec, ports, artifacts):
+                predictions, failures = asyncio.run(self._predict(spec, candidate.max_images))
+                if baseline is None:
+                    baseline, baseline_failures = predictions, failures
+                parity = compare_detection_parity(
+                    baseline,
+                    predictions,
+                    expected_image_ids=self.ids,
+                    failed_image_ids=[*baseline_failures, *failures],
+                    thresholds=self.config.parity_thresholds(selected),
+                )
+                trials.append(
+                    ParityTrial(
+                        candidate=candidate,
+                        artifact_sha256=artifacts,
+                        environment={
+                            "triton_image_id": ports.image_id,
+                            "triton_server_metadata": ports.server_metadata,
+                        },
+                        predictions=predictions,
+                        provenance=ports.provenance,
+                        failed_image_ids=failures,
+                        parity=parity,
+                    )
+                )
+        accuracy: CocoAccuracyReport | None = None
+        if annotations is not None:
+            ap_nms = NmsModelConfig(confidence_threshold=0.001)
+            ap_settings = CocoInferenceSettings(
+                confidence_threshold=ap_nms.confidence_threshold,
+                nms_iou_threshold=ap_nms.iou_threshold,
+                class_agnostic_nms=True,
+                max_predictions_per_image=ap_nms.max_detections,
+            )
+            for trial in trials:
+                with self._serve(trial.candidate, nms=ap_nms) as (
+                    spec,
+                    ports,
+                    artifacts,
+                ):
+                    trial.ap_predictions, trial.ap_failed_image_ids = asyncio.run(
+                        self._predict(spec, trial.candidate.max_images)
+                    )
+                    trial.ap_artifact_sha256 = artifacts
+                    trial.ap_provenance = ports.provenance
+                    trial.ap_environment = {
+                        "triton_image_id": ports.image_id,
+                        "triton_server_metadata": ports.server_metadata,
+                    }
+                    pair = self._ap_provenance(trial)
+                    if not trial.ap_failed_image_ids and pair is not None and not trial.ap_provenance_issues:
+                        trial.coco = evaluate_coco(
+                            annotations,
+                            trial.ap_predictions,
+                            expected_image_ids=self.ids,
+                            inference=ap_settings,
+                            provenance=pair,
+                        )
+            if len(trials) > 1 and trials[0].coco is not None and trials[1].coco is not None:
+                accuracy = compare_coco_accuracy(trials[0].coco, trials[1].coco)
+        ap_passed = annotations is None or (
+            all(trial.coco is not None for trial in trials)
+            and (len(trials) == 1 or (accuracy is not None and accuracy.passed))
+        )
+        return ParityOnlyReport(
+            config=self.config,
+            checkpoint_sha256=self.checkpoint_sha256,
+            corpus_sha256=dict(zip(self.ids, (image.sha256 for image in self.images), strict=True)),
+            trials=trials,
+            passed=all(trial.parity.passed for trial in trials) and ap_passed,
+            annotations=annotations,
+            accuracy=accuracy,
+        )
 
     def run(self) -> ReferenceReport:
         """Search short probes and confirm accepted baseline/finalist with full settings."""
@@ -684,6 +856,10 @@ class ReferenceRunner:
 def main() -> int:
     """Run an explicitly supplied reference configuration and write JSON evidence."""
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--mode", choices=("performance", "parity"), default="performance")
+    parser.add_argument("--precision", choices=("fp32", "fp16", "both"), default="both")
+    parser.add_argument("--image-offset", type=int)
+    parser.add_argument("--annotations", type=Path)
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--docker", default=os.environ.get("TRITON_DOCKER", "docker"))
@@ -691,13 +867,21 @@ def main() -> int:
     parser.add_argument("--redis-server", default=os.environ.get("REDIS_SERVER", "redis-server"))
     arguments = parser.parse_args()
     config = ReferenceConfig.model_validate(yaml.safe_load(arguments.config.read_text()))
-    report = ReferenceRunner(
+    if arguments.image_offset is not None:
+        config = ReferenceConfig.model_validate({**config.model_dump(), "image_offset": arguments.image_offset})
+    runner = ReferenceRunner(
         config, docker=arguments.docker, docker_context=arguments.docker_context, redis_server=arguments.redis_server
-    ).run()
+    )
+    report = (
+        runner.run_parity(precision=arguments.precision, annotations=arguments.annotations)
+        if arguments.mode == "parity"
+        else runner.run()
+    )
     arguments.output.parent.mkdir(parents=True, exist_ok=True)
     arguments.output.write_text(report.model_dump_json(indent=2))
-    logger.info("Reference report saved: {}; confirmed target met={}", arguments.output, report.confirmed_target_met)
-    return 0 if report.confirmed_target_met else 1
+    passed = report.passed if isinstance(report, ParityOnlyReport) else report.confirmed_target_met
+    logger.info("Reference report saved: {}; passed={}", arguments.output, passed)
+    return 0 if passed else 1
 
 
 if __name__ == "__main__":

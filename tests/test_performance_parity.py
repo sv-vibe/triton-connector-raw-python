@@ -138,3 +138,19 @@ def test_equal_iou_tie_is_stable_and_one_to_one() -> None:
     assert not report.passed
     assert report.per_image[0].unmatched_baseline_indices == [1]
     assert report.max_confidence_difference == 0
+
+
+def test_report_retains_effective_thresholds_and_matched_geometry() -> None:
+    limits = ParityThresholds(max_confidence_difference=0.03)
+    report = compare_detection_parity(
+        [_image(_detection(confidence=0.5))],
+        [_image(_detection(confidence=0.52, x2=95))],
+        expected_image_ids=["image.jpg"],
+        thresholds=limits,
+    )
+    assert report.thresholds == limits
+    match = report.per_image[0].matches[0]
+    assert (match.baseline_index, match.candidate_index) == (0, 0)
+    assert match.iou == 0.95
+    assert match.confidence_difference == pytest.approx(0.02)
+    assert match.coordinate_difference == (0, 0, -5, 0)

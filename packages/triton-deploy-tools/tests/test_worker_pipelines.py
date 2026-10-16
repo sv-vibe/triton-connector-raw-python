@@ -6,6 +6,7 @@ from unittest.mock import MagicMock, patch
 
 import numpy as np
 import pytest
+from triton_deploy_tools.export.nms import NmsModelConfig
 from triton_deploy_tools.export.worker import build_worker_pipeline
 from triton_deploy_tools.inference.client import TritonInferenceClient
 
@@ -120,3 +121,9 @@ def test_fp16_inference_has_explicit_dtype_and_fp32_worker_output(tmp_path: Path
     assert "TYPE_FP32" in output
     if kind == "classification":
         assert "dims: [ 1000 ]" in output
+
+
+@pytest.mark.parametrize("settings", [{"end2end": True}, {"kind": "classification"}])
+def test_explicit_nms_cannot_label_a_pipeline_that_bypasses_it(tmp_path: Path, settings: dict[str, object]) -> None:
+    with pytest.raises(ValueError, match="non-end-to-end detection"):
+        build_worker_pipeline(tmp_path, "fixture", nms=NmsModelConfig(confidence_threshold=0.001), **settings)
