@@ -23,7 +23,7 @@ repos:
     language: system
     pass_filenames: false
     include_deleted: true
-    files: (^(packages/|scripts/|tests/|pyproject\.toml$|uv\.lock$)|^scripts/check_quality\.py$|^pyproject\.toml$|^uv\.lock$)
+    files: (?:(^(packages/|scripts/|tests/|pyproject\.toml$|uv\.lock$)|^scripts/check_quality\.py$|^pyproject\.toml$|^uv\.lock$))|^\.python-version$
     stages:
     - pre-commit
   - id: lock
@@ -32,7 +32,7 @@ repos:
     language: system
     pass_filenames: false
     include_deleted: true
-    files: (^(pyproject\.toml|uv\.lock|packages/[^/]+/pyproject\.toml)$|^scripts/check_quality\.py$|^pyproject\.toml$|^uv\.lock$)
+    files: (?:(^(pyproject\.toml|uv\.lock|packages/[^/]+/pyproject\.toml)$|^scripts/check_quality\.py$|^pyproject\.toml$|^uv\.lock$))|^\.python-version$
     stages:
     - pre-commit
   - id: docs
@@ -41,7 +41,7 @@ repos:
     language: system
     pass_filenames: false
     include_deleted: true
-    files: (^(docs/|README\.md$|scripts/check_docs\.py$|packages/)|^scripts/check_quality\.py$|^pyproject\.toml$|^uv\.lock$)
+    files: (?:(^(docs/|README\.md$|scripts/check_docs\.py$|packages/)|^scripts/check_quality\.py$|^pyproject\.toml$|^uv\.lock$))|^\.python-version$
     stages:
     - pre-commit
   - id: metrics-catalog
@@ -50,7 +50,7 @@ repos:
     language: system
     pass_filenames: false
     include_deleted: true
-    files: (^(packages/|docs/|scripts/check_metrics_catalog\.py$)|^scripts/check_quality\.py$|^pyproject\.toml$|^uv\.lock$)
+    files: (?:(^(packages/|docs/|scripts/check_metrics_catalog\.py$)|^scripts/check_quality\.py$|^pyproject\.toml$|^uv\.lock$))|^\.python-version$
     stages:
     - pre-commit
   - id: format-config
@@ -58,7 +58,7 @@ repos:
     entry: uv run --no-sync ruff format --force-exclude .
     language: system
     pass_filenames: false
-    files: (^(pyproject\.toml|uv\.lock|\.?ruff\.toml|\.pre-commit-config\.yaml)$|^scripts/check_quality\.py$|^pyproject\.toml$|^uv\.lock$)
+    files: (?:(^(pyproject\.toml|uv\.lock|\.?ruff\.toml|\.pre-commit-config\.yaml)$|^scripts/check_quality\.py$|^pyproject\.toml$|^uv\.lock$))|^\.python-version$
     stages: *id001
     include_deleted: true
   - id: ruff-config
@@ -66,7 +66,7 @@ repos:
     entry: uv run --no-sync ruff check --force-exclude .
     language: system
     pass_filenames: false
-    files: (^(pyproject\.toml|uv\.lock|\.?ruff\.toml|\.pre-commit-config\.yaml)$|^scripts/check_quality\.py$|^pyproject\.toml$|^uv\.lock$)
+    files: (?:(^(pyproject\.toml|uv\.lock|\.?ruff\.toml|\.pre-commit-config\.yaml)$|^scripts/check_quality\.py$|^pyproject\.toml$|^uv\.lock$))|^\.python-version$
     stages: *id002
     include_deleted: true
 minimum_prek_version: 0.5.10
