@@ -1,10 +1,72 @@
 repos:
-  - repo: local
-    hooks:
-      - id: workspace-quick-checks
-        name: Workspace formatting, lint, architecture, lock and docs
-        entry: uv run --no-sync python scripts/check_quality.py --quick
-        language: system
-        pass_filenames: false
-        always_run: true
-        stages: [pre-commit]
+- repo: local
+  hooks:
+  - id: format
+    name: format
+    entry: uv run --no-sync ruff format --force-exclude
+    language: system
+    pass_filenames: true
+    files: \.pyi?$
+    stages: &id001
+    - pre-commit
+  - id: ruff
+    name: ruff
+    entry: uv run --no-sync ruff check --force-exclude
+    language: system
+    pass_filenames: true
+    files: \.pyi?$
+    stages: &id002
+    - pre-commit
+  - id: architecture
+    name: architecture
+    entry: uv run --no-sync python scripts/check_quality.py --only architecture
+    language: system
+    pass_filenames: false
+    include_deleted: true
+    files: ^(packages/|scripts/|tests/|pyproject\.toml$|uv\.lock$)
+    stages:
+    - pre-commit
+  - id: lock
+    name: lock
+    entry: uv run --no-sync python scripts/check_quality.py --only lock
+    language: system
+    pass_filenames: false
+    include_deleted: true
+    files: ^(pyproject\.toml|uv\.lock|packages/[^/]+/pyproject\.toml)$
+    stages:
+    - pre-commit
+  - id: docs
+    name: docs
+    entry: uv run --no-sync python scripts/check_quality.py --only docs
+    language: system
+    pass_filenames: false
+    include_deleted: true
+    files: ^(docs/|README\.md$|scripts/check_docs\.py$|packages/)
+    stages:
+    - pre-commit
+  - id: metrics-catalog
+    name: metrics-catalog
+    entry: uv run --no-sync python scripts/check_quality.py --only metrics-catalog
+    language: system
+    pass_filenames: false
+    include_deleted: true
+    files: ^(packages/|docs/|scripts/check_metrics_catalog\.py$)
+    stages:
+    - pre-commit
+  - id: format-config
+    name: format (configuration changed)
+    entry: uv run --no-sync ruff format --force-exclude .
+    language: system
+    pass_filenames: false
+    files: ^(pyproject\.toml|uv\.lock|\.?ruff\.toml|\.pre-commit-config\.yaml)$
+    stages: *id001
+    include_deleted: true
+  - id: ruff-config
+    name: ruff (configuration changed)
+    entry: uv run --no-sync ruff check --force-exclude .
+    language: system
+    pass_filenames: false
+    files: ^(pyproject\.toml|uv\.lock|\.?ruff\.toml|\.pre-commit-config\.yaml)$
+    stages: *id002
+    include_deleted: true
+minimum_prek_version: 0.5.10
