@@ -36,10 +36,10 @@ allocated ports. Searches found no shared registry/helper or Compose dependency.
 
 The platform provides ingress, the local-CA certificate, Docker Desktop's
 default `hostpath` storage class, and one exclusive GPU slot without time-slicing.
-Request `nvidia.com/gpu: 1` only where a test needs it. The certificate covers
-single-label hosts directly under `k8s.docker.internal`, not deeper names.
-Wildcard lookup may be added after proof in P4; until then, and if P4 fails,
-use `kubectl port-forward`. Fresh dedicated ClearML and FiftyOne MongoDB are
+Request `nvidia.com/gpu: 1` only where a test needs it.
+No wildcard name lookup will be provided; it was probed and dropped.
+Only dedicated services have host names: ClearML web, API and files over trusted TLS,
+and `mongodb.k8s.docker.internal` on port 27018. These dedicated services are
 not available to current workloads; no project receives a bundle at the start.
 
 ## Namespace lifetime
@@ -73,9 +73,9 @@ The sweeper manages Kubernetes namespaces, not Docker or host processes.
 8. Remove `INFRA_RUN_TAG`, `INFRA_PROJECT`, `K8S_INFRA_SKILL_DIR`,
    `INFRA_REGISTRY`, and calls to `infra.py`, `clearml.py`, `mongodb.py`,
    `cvat.py`, `lakefs.py`, and `postgres.py` from code, skills and shell profiles.
-9. After P4 proves wildcard lookup, a single-label host directly under
-   `k8s.docker.internal` on this project's own Ingress uses the platform
-   certificate. Until then, and if P4 fails, use `kubectl port-forward`.
+9. Host access to a project's own services is by `kubectl port-forward`. Names a
+   project invents do not resolve on the host; only the dedicated services have
+   host names.
 
 ## Required outcome and project workflow
 
