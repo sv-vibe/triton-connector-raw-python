@@ -6,9 +6,16 @@ Use uv, Python 3.12+, Ruff ALL, strict mypy/Pyright, Vulture and executable impo
 
 Contracts are effect-free. Policy owns scheduling/routing decisions. Application uses injected ports. Adapters own Redis, Triton, HTTP and filesystem effects. Bootstrap owns composition and lifecycle. Runtime must never import deployment tools or typed_flow. Optional export/visualization SDKs belong only to deployment tools.
 
-The active implementation plan and ledger are in docs/plans/bootstrap. Validate architecture planning before implementation and acceptance against actual diffs, checks and fresh independent review. Preserve source repositories and others' changes.
+The bootstrap implementation plan and ledger are in docs/plans/bootstrap. Validate architecture planning before implementation and acceptance against actual diffs, checks and fresh independent review. Preserve source repositories and others' changes.
 
-Run checks through the root uv environment. Use task-owned integration services only, never commandeer shared infrastructure. GPU/profile skips are acceptance gaps. After the final task commit, verify packaging, documentation and applicable tests. Without another established release process, finish with a task-scoped Conventional Commit; no automatic tags, pushes, releases or deployment.
+Run checks through the root uv environment. Use task-owned integration services only, never commandeer shared infrastructure. GPU/profile skips are acceptance gaps. After the final task commit, verify packaging, documentation and applicable tests. Without another established release process, finish with a task-scoped Conventional Commit delivered through a PR (see below); no automatic tags, `main` pushes, releases or deployment.
+
+## Issue tracker and delivery
+
+Active issues and plans live in Linear (team `SIP`, project `triton-connector-raw-python`). Delivery is a
+GitHub PR from a task branch: agents push the branch and open the PR, humans merge. Read
+[the tracker guidance](docs/agents/issue-tracker.md) before planning, picking up or delivering
+work. Readiness labels are in [triage labels](docs/agents/triage-labels.md).
 
 ## Split commits and final verification
 
