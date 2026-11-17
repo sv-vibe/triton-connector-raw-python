@@ -10,12 +10,16 @@ The bootstrap implementation plan and ledger are in docs/plans/bootstrap. Valida
 
 Run checks through the root uv environment. Use task-owned integration services only, never commandeer shared infrastructure. GPU/profile skips are acceptance gaps. After the final task commit, verify packaging, documentation and applicable tests. Without another established release process, finish with a task-scoped Conventional Commit delivered through a PR (see below); no automatic tags, `main` pushes, releases or deployment.
 
-## Issue tracker and delivery
+## Agent skills
 
-Active issues and plans live in Linear (team `SIP`, project `triton-connector-raw-python`). Delivery is a
-GitHub PR from a task branch: agents push the branch and open the PR, humans merge. Read
-[the tracker guidance](docs/agents/issue-tracker.md) before planning, picking up or delivering
-work. Readiness labels are in [triage labels](docs/agents/triage-labels.md).
+### Issue tracker
+
+Active issues and plans live in Linear (team `SIP`, project `triton-connector-raw-python`). Delivery is a GitHub PR from a task branch: agents push the branch and open the PR, humans merge. Read [the tracker guidance](docs/agents/issue-tracker.md) before planning, picking up or delivering work.
+
+### Triage labels
+
+Readiness and category roles are Linear labels, separate from lifecycle state. See
+[triage labels](docs/agents/triage-labels.md).
 
 ## Split commits and final verification
 
