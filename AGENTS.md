@@ -6,9 +6,20 @@ Use uv, Python 3.12+, Ruff ALL, strict mypy/Pyright, Vulture and executable impo
 
 Contracts are effect-free. Policy owns scheduling/routing decisions. Application uses injected ports. Adapters own Redis, Triton, HTTP and filesystem effects. Bootstrap owns composition and lifecycle. Runtime must never import deployment tools or typed_flow. Optional export/visualization SDKs belong only to deployment tools.
 
-The active implementation plan and ledger are in docs/plans/bootstrap. Validate architecture planning before implementation and acceptance against actual diffs, checks and fresh independent review. Preserve source repositories and others' changes.
+The completed bootstrap plan, its follow-ups and their ledgers are in docs/plans; plan new work in Linear (see Agent skills below). Validate architecture planning before implementation and acceptance against actual diffs, checks and fresh independent review. Preserve source repositories and others' changes.
 
-Run checks through the root uv environment. Use task-owned integration services only, never commandeer shared infrastructure. GPU/profile skips are acceptance gaps. After the final task commit, verify packaging, documentation and applicable tests. Without another established release process, finish with a task-scoped Conventional Commit; no automatic tags, pushes, releases or deployment.
+Run checks through the root uv environment. Use task-owned integration services only, never commandeer shared infrastructure. GPU/profile skips are acceptance gaps. After the final task commit, verify packaging, documentation and applicable tests. Finish with a task-scoped Conventional Commit, push the task branch and deliver it through a PR (see Agent skills below); never push `main`, and make no automatic tags, releases or deployment.
+
+## Agent skills
+
+### Issue tracker
+
+Active issues and plans live in Linear (team `SIP`, project `triton-connector-raw-python`). Delivery is a GitHub PR from a task branch: agents push the branch and open the PR, humans merge. Read [the tracker guidance](docs/agents/issue-tracker.md) before planning, picking up or delivering work.
+
+### Triage labels
+
+Readiness and category roles are Linear labels, separate from lifecycle state. See
+[triage labels](docs/agents/triage-labels.md).
 
 ## Split commits and final verification
 
