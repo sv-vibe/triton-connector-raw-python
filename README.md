@@ -31,7 +31,7 @@ uv run triton-connector inspect-output output.msgpack
 
 Метрики публикуются отдельными событиями с четырьмя полями: `component`, `measure`, `ts`, `value`. Покрываются очередь, этапы обработки, ошибки, задержки, throughput, процесс worker, статистика моделей Triton и GPU/server metrics через Prometheus endpoint.
 
-Пользовательская фабрика роутера может принимать `metrics: MetricsRecorder` как именованный аргумент и записывать счётчики, gauges и распределения через общий publisher. [Каталог метрик и пример роутера](docs/metrics.md) проверяются автотестами на соответствие реализации; существующие фабрики без аргументов совместимы.
+Пользовательская фабрика роутера может принимать `metrics: MetricsRecorder` как именованный аргумент и записывать счётчики, gauges и распределения через общий publisher. [Метрики и контракт фабрик](DOCS.md#metrics) описаны в справочнике; пример роутера проверяется автотестом; существующие фабрики без аргументов совместимы.
 
 ## Очередь и восстановление
 
@@ -43,20 +43,19 @@ uv run triton-connector inspect-output output.msgpack
 
 ```bash
 uv run python scripts/check_quality.py
-uv run pre-commit install
 uv run pytest tests/integration/test_adapters_redis.py -m integration
 ```
 
 Последняя команда запускает собственный временный Redis через `redis-server` либо `REDIS_SERVER`, без изменения общих сервисов. GPU-проверки запускаются отдельно; недоступные зависимости и пропущенные проверки не считаются успешной валидацией профиля.
 
-Подробности: [протоколы и расширения](docs/protocols.md), [архитектура](docs/architecture.md), [профили Triton и DALI](docs/deployment.md), [статические проверки](docs/quality.md), [миграция](docs/migration.md), [план и состояние работ](docs/plans/bootstrap/progress.md).
+Подробности: [справочник](DOCS.md) (протоколы и расширения, архитектура, профили Triton и DALI, миграция) и правила разработки в [AGENTS.md](AGENTS.md).
 
 ## Производительность
 
 Каждый клиентский запрос содержит одно изображение; пакеты формирует только встроенный dynamic batching Triton внутри модели инференса. Настраиваются серверная очередь, размер пакета, число экземпляров моделей, параллельность воркера и параметры DALI. FP32 и FP16 сравниваются на фиксированном наборе изображений с проверкой совпадения результатов.
 
-Для измерения устойчивой нагрузки используйте `benchmark --pipeline --performance-config examples/performance.yaml`. Методика, параметры и критерии приёмки описаны в [руководстве по производительности](docs/performance.md).
+Для измерения устойчивой нагрузки используйте `benchmark --pipeline --performance-config examples/performance.yaml`. Методика, параметры и критерии приёмки описаны в [справочнике](DOCS.md#performance-and-acceptance).
 
 Экспорт `convert --format tensorrt --half` при TensorRT 11+ использует FP32 ONNX, ModelOpt AutoCast и нативную сборку strongly typed engine: FP16 относится к вычислениям, а вход и выход могут оставаться FP32. Установите extra `triton-deploy-tools[tensorrt11]` и отдельно TensorRT Python SDK, совместимый с целевым сервером. В workspace этот extra несовместим с профилем `triton-25-03`. Необязательные `--trt-calibration-data` и повторяемый `--trt-fp32-node` задают данные калибровки и исключения FP32.
 
-Для `pipeline` типы входа и выхода модели задаются независимо через `--inference-input-dtype fp32` и `--inference-output-dtype fp32` (доступны `fp16` и `fp32`); каждый явно заданный тип переопределяет соответствующее значение `--half`. Геометрия и публичный результат остаются FP32. [Руководство по развёртыванию](docs/deployment.md) описывает API и сохраняемые артефакты. Нативный TensorRT FP16 требует отдельной проверки точности по сохранённому `tensorrt-build.json`; историческая приёмка ONNX не подтверждает точность или ускорение TensorRT.
+Для `pipeline` типы входа и выхода модели задаются независимо через `--inference-input-dtype fp32` и `--inference-output-dtype fp32` (доступны `fp16` и `fp32`); каждый явно заданный тип переопределяет соответствующее значение `--half`. Геометрия и публичный результат остаются FP32. [Справочник](DOCS.md#tensorrt-11-export) описывает API и сохраняемые артефакты. Нативный TensorRT FP16 требует отдельной проверки точности по сохранённому `tensorrt-build.json`; историческая приёмка ONNX не подтверждает точность или ускорение TensorRT.
