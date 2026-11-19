@@ -569,6 +569,15 @@ wheels = [
 ]
 
 [[package]]
+name = "cfgv"
+version = "3.5.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/4e/b5/721b8799b04bf9afe054a3899c6cf4e880fcf8563cc71c15610242490a0c/cfgv-3.5.0.tar.gz", hash = "sha256:d5b1034354820651caa73ede66a6294d6e95c1b00acc5e9b098e917404669132", size = 7334, upload-time = "2025-11-19T20:55:51.612Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/db/3c/33bac158f8ab7f89b2e59426d5fe2e4f63f7ed25df84c036890172b412b5/cfgv-3.5.0-py2.py3-none-any.whl", hash = "sha256:a8dc6b26ad22ff227d2634a65cb388215ce6cc96bbcc5cfde7641ae87e8dacc0", size = 7445, upload-time = "2025-11-19T20:55:50.744Z" },
+]
+
+[[package]]
 name = "charset-normalizer"
 version = "3.5.2"
 source = { registry = "https://pypi.org/simple" }
@@ -731,7 +740,7 @@ name = "coloredlogs"
 version = "15.0.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "humanfriendly", marker = "platform_machine != 'aarch64' and platform_machine != 's390x' and sys_platform == 'win32'" },
+    { name = "humanfriendly", marker = "platform_machine != 'ARM64' and platform_machine != 'aarch64' and sys_platform == 'win32'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/cc/c7/eed8f27100517e8c0e6b923d5f0845d0cb99763da6fdee00478f91db7325/coloredlogs-15.0.1.tar.gz", hash = "sha256:7c991aa71a4577af2f82600d8f8f3a89f936baeaf9b50a9c197da014e5bf16b0", size = 278520, upload-time = "2021-06-11T10:22:45.202Z" }
 wheels = [
@@ -1230,8 +1239,8 @@ name = "cupy-cuda12x"
 version = "14.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "cuda-pathfinder", marker = "(platform_machine != 'aarch64' and sys_platform == 'win32') or (sys_platform != 'darwin' and sys_platform != 'win32')" },
-    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine != 'aarch64' and sys_platform == 'win32') or (sys_platform != 'darwin' and sys_platform != 'win32')" },
+    { name = "cuda-pathfinder", marker = "(platform_machine != 'ARM64' and platform_machine != 'aarch64' and sys_platform == 'win32') or (sys_platform != 'darwin' and sys_platform != 'win32')" },
+    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine != 'ARM64' and platform_machine != 'aarch64' and sys_platform == 'win32') or (sys_platform != 'darwin' and sys_platform != 'win32')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/d3/8c/5fe3f6719c2d4560c79c62ef6d9b7d6c34d145879ddc0c1a41f8153ad0a6/cupy_cuda12x-14.2.0-cp312-cp312-manylinux2014_aarch64.whl", hash = "sha256:b74340aa7271f0f081f77e2e5107bac75af19b86df29213db7ada90e14428efe", size = 147490427, upload-time = "2026-08-20T02:40:00.196Z" },
@@ -1285,6 +1294,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/81/e1/56027a71e31b02ddc53c7d65b01e68edf64dea2932122fe7746a516f75d5/dill-0.4.1.tar.gz", hash = "sha256:423092df4182177d4d8ba8290c8a5b640c66ab35ec7da59ccfa00f6fa3eea5fa", size = 187315, upload-time = "2026-01-19T02:36:56.85Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/1e/77/dc8c558f7593132cf8fefec57c4f60c83b16941c574ac5f619abb3ae7933/dill-0.4.1-py3-none-any.whl", hash = "sha256:1e1ce33e978ae97fcfcff5638477032b801c46c7c65cf717f95fbc2248f79a9d", size = 120019, upload-time = "2026-01-19T02:36:55.663Z" },
+]
+
+[[package]]
+name = "distlib"
+version = "0.4.3"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/c9/02/bd72be9134d25ed783ecbbc38a539ffaefbf90c78418c7fb7229600dbac7/distlib-0.4.3.tar.gz", hash = "sha256:f152097224a0ae24be5a0f6bae1b9359af82133bce63f98a95f86cae1aede9ed", size = 615141, upload-time = "2026-06-12T08:04:52.847Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/02/08/9c41fb51ab5b43eb21674aff13df270e8ba6c4b29c8624e328dc7a9482af/distlib-0.4.3-py2.py3-none-any.whl", hash = "sha256:4b0ce306c966eb73bc3a7b6abad017c556dadd92c44701562cd528ac7fde4d5b", size = 470628, upload-time = "2026-06-12T08:04:50.506Z" },
 ]
 
 [[package]]
@@ -1805,7 +1823,7 @@ name = "humanfriendly"
 version = "10.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pyreadline3", marker = "platform_machine != 'aarch64' and platform_machine != 's390x' and sys_platform == 'win32'" },
+    { name = "pyreadline3", marker = "platform_machine != 'ARM64' and platform_machine != 'aarch64' and sys_platform == 'win32'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/cc/3f/2c29224acb2e2df4d2046e4c73ee2662023c58ff5b113c4c1adac0886c43/humanfriendly-10.0.tar.gz", hash = "sha256:6b0b831ce8f15f7300721aa49829fc4e83921a9a301cc7f606be6686a2288ddc", size = 360702, upload-time = "2021-09-17T21:40:43.31Z" }
 wheels = [
@@ -1919,6 +1937,15 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/57/63/5a0b54f50f7edd112bde1bfe50def2f86d39acdc849ed2675960aed6894f/hypothesis-6.169.4-cp315-abi3.abi3t-win32.whl", hash = "sha256:3eb4943267ae1a0c7f951589ec325b5cf6ed67ee771fb08509c2fb92b0acd407", size = 674207, upload-time = "2026-10-15T10:29:51.229Z" },
     { url = "https://files.pythonhosted.org/packages/05/e5/4526350c272de26223e874bb8f61383907487fbdc15eb93cec2b10033eb3/hypothesis-6.169.4-cp315-abi3.abi3t-win_amd64.whl", hash = "sha256:1f62fd2f957b28ef230d105939066850f0b79ff56423ef6c92c7d9a6eeea5032", size = 680564, upload-time = "2026-10-15T10:30:47.28Z" },
     { url = "https://files.pythonhosted.org/packages/ba/28/fb4fbb43b6c8eff86e6afe59975707f8688bf4ebadbd95a4012670a4c290/hypothesis-6.169.4-cp315-abi3.abi3t-win_arm64.whl", hash = "sha256:3e401a0aca0a1d0e3bb83e8f56efe569ac376916f121fe970487af9a4f7ade45", size = 678302, upload-time = "2026-10-15T10:30:16.18Z" },
+]
+
+[[package]]
+name = "identify"
+version = "2.6.20"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/53/35/d70c0006c7cee65999ea94a6273e60b2094f600a3d8b71b04318253fc643/identify-2.6.20.tar.gz", hash = "sha256:ad729860a923858d26917c2f4fb0a1d83d27a75b1e090c06440c573f048f3285", size = 99681, upload-time = "2026-09-26T20:29:07.187Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/fa/70/fffc9613501877c0a10a1ef73a165e6ded3e53f6e7502227fef56d973933/identify-2.6.20-py2.py3-none-any.whl", hash = "sha256:6a16b69b93187244e0548cbfd25b3e4a6f9a7a2ad784625c3bec2b8d27b81aaa", size = 99506, upload-time = "2026-09-26T20:29:06.054Z" },
 ]
 
 [[package]]
@@ -3352,100 +3379,24 @@ wheels = [
 
 [[package]]
 name = "nvidia-modelopt"
-version = "0.46.0"
-source = { registry = "https://pypi.org/simple" }
-resolution-markers = [
-    "python_full_version >= '3.15' and platform_machine == 'ARM64' and sys_platform == 'win32'",
-    "python_full_version == '3.14.*' and platform_machine == 'ARM64' and sys_platform == 'win32'",
-    "python_full_version == '3.13.*' and platform_machine == 'ARM64' and sys_platform == 'win32'",
-    "python_full_version < '3.13' and platform_machine == 'ARM64' and sys_platform == 'win32'",
-]
-dependencies = [
-    { name = "ninja", marker = "platform_machine == 'ARM64' and sys_platform == 'win32'" },
-    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "platform_machine == 'ARM64' and sys_platform == 'win32'" },
-    { name = "nvidia-ml-py", marker = "platform_machine == 'ARM64' and sys_platform == 'win32'" },
-    { name = "omegaconf", marker = "platform_machine == 'ARM64' and sys_platform == 'win32'" },
-    { name = "packaging", marker = "platform_machine == 'ARM64' and sys_platform == 'win32'" },
-    { name = "pulp", marker = "platform_machine == 'ARM64' and sys_platform == 'win32'" },
-    { name = "pydantic", marker = "platform_machine == 'ARM64' and sys_platform == 'win32'" },
-    { name = "pyyaml", marker = "platform_machine == 'ARM64' and sys_platform == 'win32'" },
-    { name = "regex", marker = "platform_machine == 'ARM64' and sys_platform == 'win32'" },
-    { name = "rich", marker = "platform_machine == 'ARM64' and sys_platform == 'win32'" },
-    { name = "safetensors", marker = "platform_machine == 'ARM64' and sys_platform == 'win32'" },
-    { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "platform_machine == 'ARM64' and sys_platform == 'win32'" },
-    { name = "setuptools", marker = "platform_machine == 'ARM64' and sys_platform == 'win32'" },
-    { name = "torch", marker = "platform_machine == 'ARM64' and sys_platform == 'win32'" },
-    { name = "tqdm", marker = "platform_machine == 'ARM64' and sys_platform == 'win32'" },
-]
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/96/43/063962c5099508f2a27a6e6d3387200be8fbce556eb723223f69696f14b6/nvidia_modelopt-0.46.0-py3-none-any.whl", hash = "sha256:1864b4e9921e287b065be3861ab48345144e673273ebb2b94bd9a6119a9eba8e", size = 2109913, upload-time = "2026-08-18T16:22:20.79Z" },
-]
-
-[package.optional-dependencies]
-onnx = [
-    { name = "cppimport", marker = "platform_machine == 'ARM64' and sys_platform == 'win32'" },
-    { name = "cupy-cuda12x", marker = "platform_machine == 'ARM64' and sys_platform == 'win32'" },
-    { name = "lief", marker = "platform_machine == 'ARM64' and sys_platform == 'win32'" },
-    { name = "ml-dtypes", version = "0.5.4", source = { registry = "https://pypi.org/simple" }, marker = "platform_machine == 'ARM64' and sys_platform == 'win32'" },
-    { name = "onnx", version = "1.21.0", source = { registry = "https://pypi.org/simple" }, marker = "platform_machine == 'ARM64' and sys_platform == 'win32'" },
-    { name = "onnx-graphsurgeon", marker = "platform_machine == 'ARM64' and sys_platform == 'win32'" },
-    { name = "onnxconverter-common", marker = "platform_machine == 'ARM64' and sys_platform == 'win32'" },
-    { name = "onnxruntime-gpu", version = "1.22.0", source = { registry = "https://pypi.org/simple" }, marker = "platform_machine == 'ARM64' and sys_platform == 'win32'" },
-    { name = "onnxscript", marker = "platform_machine == 'ARM64' and sys_platform == 'win32'" },
-    { name = "onnxslim", marker = "platform_machine == 'ARM64' and sys_platform == 'win32'" },
-    { name = "polygraphy", marker = "platform_machine == 'ARM64' and sys_platform == 'win32'" },
-]
-
-[[package]]
-name = "nvidia-modelopt"
 version = "0.46.1"
 source = { registry = "https://pypi.org/simple" }
-resolution-markers = [
-    "python_full_version >= '3.15' and platform_machine == 'aarch64' and sys_platform == 'win32'",
-    "python_full_version >= '3.15' and platform_machine != 'ARM64' and platform_machine != 'aarch64' and platform_machine != 's390x' and sys_platform == 'win32'",
-    "python_full_version >= '3.15' and platform_machine == 's390x' and sys_platform == 'win32'",
-    "python_full_version >= '3.15' and platform_machine != 's390x' and sys_platform != 'darwin' and sys_platform != 'win32'",
-    "python_full_version >= '3.15' and platform_machine == 's390x' and sys_platform != 'darwin' and sys_platform != 'win32'",
-    "python_full_version >= '3.15' and platform_machine != 's390x' and sys_platform == 'darwin'",
-    "python_full_version >= '3.15' and platform_machine == 's390x' and sys_platform == 'darwin'",
-    "python_full_version == '3.14.*' and platform_machine == 'aarch64' and sys_platform == 'win32'",
-    "python_full_version == '3.13.*' and platform_machine == 'aarch64' and sys_platform == 'win32'",
-    "python_full_version < '3.13' and platform_machine == 'aarch64' and sys_platform == 'win32'",
-    "python_full_version == '3.14.*' and platform_machine != 'ARM64' and platform_machine != 'aarch64' and platform_machine != 's390x' and sys_platform == 'win32'",
-    "python_full_version == '3.13.*' and platform_machine != 'ARM64' and platform_machine != 'aarch64' and platform_machine != 's390x' and sys_platform == 'win32'",
-    "python_full_version < '3.13' and platform_machine != 'ARM64' and platform_machine != 'aarch64' and platform_machine != 's390x' and sys_platform == 'win32'",
-    "python_full_version == '3.14.*' and platform_machine == 's390x' and sys_platform == 'win32'",
-    "python_full_version == '3.13.*' and platform_machine == 's390x' and sys_platform == 'win32'",
-    "python_full_version < '3.13' and platform_machine == 's390x' and sys_platform == 'win32'",
-    "python_full_version == '3.14.*' and platform_machine != 's390x' and sys_platform != 'darwin' and sys_platform != 'win32'",
-    "python_full_version == '3.13.*' and platform_machine != 's390x' and sys_platform != 'darwin' and sys_platform != 'win32'",
-    "python_full_version < '3.13' and platform_machine != 's390x' and sys_platform != 'darwin' and sys_platform != 'win32'",
-    "python_full_version == '3.14.*' and platform_machine == 's390x' and sys_platform != 'darwin' and sys_platform != 'win32'",
-    "python_full_version == '3.13.*' and platform_machine == 's390x' and sys_platform != 'darwin' and sys_platform != 'win32'",
-    "python_full_version < '3.13' and platform_machine == 's390x' and sys_platform != 'darwin' and sys_platform != 'win32'",
-    "python_full_version == '3.14.*' and platform_machine != 's390x' and sys_platform == 'darwin'",
-    "python_full_version == '3.13.*' and platform_machine != 's390x' and sys_platform == 'darwin'",
-    "python_full_version < '3.13' and platform_machine != 's390x' and sys_platform == 'darwin'",
-    "python_full_version == '3.14.*' and platform_machine == 's390x' and sys_platform == 'darwin'",
-    "python_full_version == '3.13.*' and platform_machine == 's390x' and sys_platform == 'darwin'",
-    "python_full_version < '3.13' and platform_machine == 's390x' and sys_platform == 'darwin'",
-]
 dependencies = [
-    { name = "ninja", marker = "platform_machine != 'ARM64' or sys_platform != 'win32'" },
-    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "platform_machine != 'ARM64' or sys_platform != 'win32'" },
-    { name = "nvidia-ml-py", marker = "platform_machine != 'ARM64' or sys_platform != 'win32'" },
-    { name = "omegaconf", marker = "platform_machine != 'ARM64' or sys_platform != 'win32'" },
-    { name = "packaging", marker = "platform_machine != 'ARM64' or sys_platform != 'win32'" },
-    { name = "pulp", marker = "platform_machine != 'ARM64' or sys_platform != 'win32'" },
-    { name = "pydantic", marker = "platform_machine != 'ARM64' or sys_platform != 'win32'" },
-    { name = "pyyaml", marker = "platform_machine != 'ARM64' or sys_platform != 'win32'" },
-    { name = "regex", marker = "platform_machine != 'ARM64' or sys_platform != 'win32'" },
-    { name = "rich", marker = "platform_machine != 'ARM64' or sys_platform != 'win32'" },
-    { name = "safetensors", marker = "platform_machine != 'ARM64' or sys_platform != 'win32'" },
-    { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "platform_machine != 'ARM64' or sys_platform != 'win32'" },
-    { name = "setuptools", marker = "platform_machine != 'ARM64' or sys_platform != 'win32'" },
-    { name = "torch", marker = "platform_machine != 'ARM64' or sys_platform != 'win32'" },
-    { name = "tqdm", marker = "platform_machine != 'ARM64' or sys_platform != 'win32'" },
+    { name = "ninja" },
+    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" } },
+    { name = "nvidia-ml-py" },
+    { name = "omegaconf" },
+    { name = "packaging" },
+    { name = "pulp" },
+    { name = "pydantic" },
+    { name = "pyyaml" },
+    { name = "regex" },
+    { name = "rich" },
+    { name = "safetensors" },
+    { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" } },
+    { name = "setuptools" },
+    { name = "torch" },
+    { name = "tqdm" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/d9/eb/384b9e9a50fc9172c554cca8f0fa2c09739ce78cf36a7803c8ac325cd488/nvidia_modelopt-0.46.1-py3-none-any.whl", hash = "sha256:908e1a3fdaad265950c9091adafda8879971fc1e70e3f8b2b07005caed972bfa", size = 2111503, upload-time = "2026-09-09T17:08:51.652Z" },
@@ -3453,19 +3404,20 @@ wheels = [
 
 [package.optional-dependencies]
 onnx = [
-    { name = "cppimport", marker = "platform_machine != 'ARM64' or sys_platform != 'win32'" },
+    { name = "cppimport" },
     { name = "cupy-cuda12x", marker = "platform_machine != 'ARM64' and platform_machine != 'aarch64' and sys_platform != 'darwin'" },
-    { name = "lief", marker = "platform_machine != 'ARM64' or sys_platform != 'win32'" },
-    { name = "ml-dtypes", version = "0.5.4", source = { registry = "https://pypi.org/simple" }, marker = "platform_machine != 'ARM64' or sys_platform != 'win32'" },
-    { name = "onnx", version = "1.21.0", source = { registry = "https://pypi.org/simple" }, marker = "platform_machine != 'ARM64' or sys_platform != 'win32'" },
-    { name = "onnx-graphsurgeon", marker = "platform_machine != 'ARM64' or sys_platform != 'win32'" },
-    { name = "onnxconverter-common", marker = "platform_machine != 'ARM64' or sys_platform != 'win32'" },
-    { name = "onnxruntime", version = "1.24.4", source = { registry = "https://pypi.org/simple" }, marker = "platform_machine == 'aarch64' or sys_platform == 'darwin'" },
+    { name = "lief" },
+    { name = "ml-dtypes", version = "0.5.4", source = { registry = "https://pypi.org/simple" } },
+    { name = "onnx", version = "1.21.0", source = { registry = "https://pypi.org/simple" } },
+    { name = "onnx-graphsurgeon" },
+    { name = "onnxconverter-common" },
+    { name = "onnxruntime", version = "1.24.4", source = { registry = "https://pypi.org/simple" }, marker = "platform_machine == 'aarch64' or (platform_machine == 'ARM64' and sys_platform == 'win32') or sys_platform == 'darwin'" },
+    { name = "onnxruntime-ep-nv-tensorrt-rtx-cu13", marker = "platform_machine == 'ARM64' and sys_platform == 'win32'" },
     { name = "onnxruntime-gpu", version = "1.22.0", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine != 'AMD64' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine != 'AMD64' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (sys_platform != 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform != 'win32' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (extra != 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09')" },
     { name = "onnxruntime-gpu", version = "1.24.4", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine != 'aarch64' and sys_platform != 'darwin' and sys_platform != 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (platform_machine != 'aarch64' and sys_platform != 'darwin' and sys_platform != 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine == 'aarch64' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform == 'darwin' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform == 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (extra != 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09')" },
-    { name = "onnxscript", marker = "platform_machine != 'ARM64' or sys_platform != 'win32'" },
-    { name = "onnxslim", marker = "platform_machine != 'ARM64' or sys_platform != 'win32'" },
-    { name = "polygraphy", marker = "platform_machine != 'ARM64' or sys_platform != 'win32'" },
+    { name = "onnxscript" },
+    { name = "onnxslim" },
+    { name = "polygraphy" },
 ]
 
 [[package]]
@@ -3799,16 +3751,24 @@ name = "onnxruntime"
 version = "1.24.4"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
+    "python_full_version >= '3.15' and platform_machine == 'ARM64' and sys_platform == 'win32'",
     "python_full_version >= '3.15' and platform_machine == 'aarch64' and sys_platform == 'win32'",
     "python_full_version >= '3.15' and platform_machine != 's390x' and sys_platform != 'darwin' and sys_platform != 'win32'",
+    "python_full_version >= '3.15' and platform_machine == 's390x' and sys_platform != 'darwin' and sys_platform != 'win32'",
     "python_full_version >= '3.15' and platform_machine != 's390x' and sys_platform == 'darwin'",
     "python_full_version >= '3.15' and platform_machine == 's390x' and sys_platform == 'darwin'",
+    "python_full_version == '3.14.*' and platform_machine == 'ARM64' and sys_platform == 'win32'",
+    "python_full_version == '3.13.*' and platform_machine == 'ARM64' and sys_platform == 'win32'",
+    "python_full_version < '3.13' and platform_machine == 'ARM64' and sys_platform == 'win32'",
     "python_full_version == '3.14.*' and platform_machine == 'aarch64' and sys_platform == 'win32'",
     "python_full_version == '3.13.*' and platform_machine == 'aarch64' and sys_platform == 'win32'",
     "python_full_version < '3.13' and platform_machine == 'aarch64' and sys_platform == 'win32'",
     "python_full_version == '3.14.*' and platform_machine != 's390x' and sys_platform != 'darwin' and sys_platform != 'win32'",
     "python_full_version == '3.13.*' and platform_machine != 's390x' and sys_platform != 'darwin' and sys_platform != 'win32'",
     "python_full_version < '3.13' and platform_machine != 's390x' and sys_platform != 'darwin' and sys_platform != 'win32'",
+    "python_full_version == '3.14.*' and platform_machine == 's390x' and sys_platform != 'darwin' and sys_platform != 'win32'",
+    "python_full_version == '3.13.*' and platform_machine == 's390x' and sys_platform != 'darwin' and sys_platform != 'win32'",
+    "python_full_version < '3.13' and platform_machine == 's390x' and sys_platform != 'darwin' and sys_platform != 'win32'",
     "python_full_version == '3.14.*' and platform_machine != 's390x' and sys_platform == 'darwin'",
     "python_full_version == '3.13.*' and platform_machine != 's390x' and sys_platform == 'darwin'",
     "python_full_version < '3.13' and platform_machine != 's390x' and sys_platform == 'darwin'",
@@ -3817,11 +3777,11 @@ resolution-markers = [
     "python_full_version < '3.13' and platform_machine == 's390x' and sys_platform == 'darwin'",
 ]
 dependencies = [
-    { name = "flatbuffers", marker = "(platform_machine != 's390x' and sys_platform != 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (platform_machine != 's390x' and sys_platform != 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine == 'aarch64' and sys_platform == 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (platform_machine == 'aarch64' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine != 'aarch64' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine != 'aarch64' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (sys_platform == 'darwin' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (sys_platform == 'darwin' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform != 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform != 'win32' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (sys_platform == 'darwin' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (extra != 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09')" },
-    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine != 's390x' and sys_platform != 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (platform_machine != 's390x' and sys_platform != 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine == 'aarch64' and sys_platform == 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (platform_machine == 'aarch64' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine != 'aarch64' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine != 'aarch64' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (sys_platform == 'darwin' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (sys_platform == 'darwin' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform != 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform != 'win32' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (sys_platform == 'darwin' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (extra != 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09')" },
-    { name = "packaging", marker = "(platform_machine != 's390x' and sys_platform != 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (platform_machine != 's390x' and sys_platform != 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine == 'aarch64' and sys_platform == 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (platform_machine == 'aarch64' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine != 'aarch64' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine != 'aarch64' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (sys_platform == 'darwin' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (sys_platform == 'darwin' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform != 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform != 'win32' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (sys_platform == 'darwin' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (extra != 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09')" },
-    { name = "protobuf", version = "6.33.6", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine != 's390x' and sys_platform != 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (platform_machine != 's390x' and sys_platform != 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine == 'aarch64' and sys_platform == 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (platform_machine == 'aarch64' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine != 'aarch64' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine != 'aarch64' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (sys_platform == 'darwin' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (sys_platform == 'darwin' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform != 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform != 'win32' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (sys_platform == 'darwin' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (extra != 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09')" },
-    { name = "sympy", marker = "(platform_machine != 's390x' and sys_platform != 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (platform_machine != 's390x' and sys_platform != 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine == 'aarch64' and sys_platform == 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (platform_machine == 'aarch64' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine != 'aarch64' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine != 'aarch64' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (sys_platform == 'darwin' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (sys_platform == 'darwin' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform != 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform != 'win32' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (sys_platform == 'darwin' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (extra != 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09')" },
+    { name = "flatbuffers", marker = "(platform_machine != 'ARM64' and platform_machine != 'aarch64' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine != 'ARM64' and platform_machine != 'aarch64' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (platform_machine == 'ARM64' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (platform_machine == 'ARM64' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine == 'aarch64' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (platform_machine == 'aarch64' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine == 'ARM64' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (platform_machine == 'aarch64' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (sys_platform != 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (sys_platform != 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform != 'win32' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09')" },
+    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine != 'ARM64' and platform_machine != 'aarch64' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine != 'ARM64' and platform_machine != 'aarch64' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (platform_machine == 'ARM64' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (platform_machine == 'ARM64' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine == 'aarch64' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (platform_machine == 'aarch64' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine == 'ARM64' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (platform_machine == 'aarch64' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (sys_platform != 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (sys_platform != 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform != 'win32' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09')" },
+    { name = "packaging", marker = "(platform_machine != 'ARM64' and platform_machine != 'aarch64' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine != 'ARM64' and platform_machine != 'aarch64' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (platform_machine == 'ARM64' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (platform_machine == 'ARM64' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine == 'aarch64' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (platform_machine == 'aarch64' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine == 'ARM64' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (platform_machine == 'aarch64' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (sys_platform != 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (sys_platform != 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform != 'win32' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09')" },
+    { name = "protobuf", version = "6.33.6", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine != 'ARM64' and platform_machine != 'aarch64' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine != 'ARM64' and platform_machine != 'aarch64' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (platform_machine == 'ARM64' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (platform_machine == 'ARM64' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine == 'aarch64' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (platform_machine == 'aarch64' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine == 'ARM64' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (platform_machine == 'aarch64' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (sys_platform != 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (sys_platform != 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform != 'win32' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09')" },
+    { name = "sympy", marker = "(platform_machine != 'ARM64' and platform_machine != 'aarch64' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine != 'ARM64' and platform_machine != 'aarch64' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (platform_machine == 'ARM64' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (platform_machine == 'ARM64' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine == 'aarch64' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (platform_machine == 'aarch64' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine == 'ARM64' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (platform_machine == 'aarch64' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (sys_platform != 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (sys_platform != 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform != 'win32' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/d7/38/31db1b232b4ba960065a90c1506ad7a56995cd8482033184e97fadca17cc/onnxruntime-1.24.4-cp312-cp312-macosx_14_0_arm64.whl", hash = "sha256:cad1c2b3f455c55678ab2a8caa51fb420c25e6e3cf10f4c23653cdabedc8de78", size = 17341875, upload-time = "2026-03-17T22:05:51.669Z" },
@@ -3850,22 +3810,14 @@ name = "onnxruntime"
 version = "1.31.0"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version >= '3.15' and platform_machine == 'ARM64' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09'",
     "python_full_version >= '3.15' and platform_machine != 'ARM64' and platform_machine != 'aarch64' and platform_machine != 's390x' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09'",
     "python_full_version >= '3.15' and platform_machine == 's390x' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09'",
-    "python_full_version >= '3.15' and platform_machine == 's390x' and sys_platform != 'darwin' and sys_platform != 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09'",
-    "python_full_version == '3.14.*' and platform_machine == 'ARM64' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09'",
-    "python_full_version == '3.13.*' and platform_machine == 'ARM64' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09'",
-    "python_full_version < '3.13' and platform_machine == 'ARM64' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09'",
     "python_full_version == '3.14.*' and platform_machine != 'ARM64' and platform_machine != 'aarch64' and platform_machine != 's390x' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09'",
     "python_full_version == '3.13.*' and platform_machine != 'ARM64' and platform_machine != 'aarch64' and platform_machine != 's390x' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09'",
     "python_full_version < '3.13' and platform_machine != 'ARM64' and platform_machine != 'aarch64' and platform_machine != 's390x' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09'",
     "python_full_version == '3.14.*' and platform_machine == 's390x' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09'",
     "python_full_version == '3.13.*' and platform_machine == 's390x' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09'",
     "python_full_version < '3.13' and platform_machine == 's390x' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09'",
-    "python_full_version == '3.14.*' and platform_machine == 's390x' and sys_platform != 'darwin' and sys_platform != 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09'",
-    "python_full_version == '3.13.*' and platform_machine == 's390x' and sys_platform != 'darwin' and sys_platform != 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09'",
-    "python_full_version < '3.13' and platform_machine == 's390x' and sys_platform != 'darwin' and sys_platform != 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09'",
     "python_full_version >= '3.15' and platform_machine != 's390x' and sys_platform == 'darwin' and extra != 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra != 'extra-26-triton-connector-workspace-triton-26-09'",
     "python_full_version >= '3.15' and platform_machine == 's390x' and sys_platform == 'darwin' and extra != 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra != 'extra-26-triton-connector-workspace-triton-26-09'",
     "python_full_version >= '3.15' and platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra != 'extra-26-triton-connector-workspace-triton-26-09'",
@@ -3894,30 +3846,22 @@ resolution-markers = [
     "python_full_version == '3.14.*' and platform_machine == 's390x' and sys_platform != 'darwin' and sys_platform != 'win32' and extra != 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra != 'extra-26-triton-connector-workspace-triton-26-09'",
     "python_full_version == '3.13.*' and platform_machine == 's390x' and sys_platform != 'darwin' and sys_platform != 'win32' and extra != 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra != 'extra-26-triton-connector-workspace-triton-26-09'",
     "python_full_version < '3.13' and platform_machine == 's390x' and sys_platform != 'darwin' and sys_platform != 'win32' and extra != 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra != 'extra-26-triton-connector-workspace-triton-26-09'",
-    "python_full_version >= '3.15' and platform_machine == 'ARM64' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03' and extra != 'extra-26-triton-connector-workspace-triton-26-09'",
     "python_full_version >= '3.15' and platform_machine != 'ARM64' and platform_machine != 'aarch64' and platform_machine != 's390x' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03' and extra != 'extra-26-triton-connector-workspace-triton-26-09'",
     "python_full_version >= '3.15' and platform_machine == 's390x' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03' and extra != 'extra-26-triton-connector-workspace-triton-26-09'",
-    "python_full_version >= '3.15' and platform_machine == 's390x' and sys_platform != 'darwin' and sys_platform != 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03' and extra != 'extra-26-triton-connector-workspace-triton-26-09'",
-    "python_full_version == '3.14.*' and platform_machine == 'ARM64' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03' and extra != 'extra-26-triton-connector-workspace-triton-26-09'",
-    "python_full_version == '3.13.*' and platform_machine == 'ARM64' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03' and extra != 'extra-26-triton-connector-workspace-triton-26-09'",
-    "python_full_version < '3.13' and platform_machine == 'ARM64' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03' and extra != 'extra-26-triton-connector-workspace-triton-26-09'",
     "python_full_version == '3.14.*' and platform_machine != 'ARM64' and platform_machine != 'aarch64' and platform_machine != 's390x' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03' and extra != 'extra-26-triton-connector-workspace-triton-26-09'",
     "python_full_version == '3.13.*' and platform_machine != 'ARM64' and platform_machine != 'aarch64' and platform_machine != 's390x' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03' and extra != 'extra-26-triton-connector-workspace-triton-26-09'",
     "python_full_version < '3.13' and platform_machine != 'ARM64' and platform_machine != 'aarch64' and platform_machine != 's390x' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03' and extra != 'extra-26-triton-connector-workspace-triton-26-09'",
     "python_full_version == '3.14.*' and platform_machine == 's390x' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03' and extra != 'extra-26-triton-connector-workspace-triton-26-09'",
     "python_full_version == '3.13.*' and platform_machine == 's390x' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03' and extra != 'extra-26-triton-connector-workspace-triton-26-09'",
     "python_full_version < '3.13' and platform_machine == 's390x' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03' and extra != 'extra-26-triton-connector-workspace-triton-26-09'",
-    "python_full_version == '3.14.*' and platform_machine == 's390x' and sys_platform != 'darwin' and sys_platform != 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03' and extra != 'extra-26-triton-connector-workspace-triton-26-09'",
-    "python_full_version == '3.13.*' and platform_machine == 's390x' and sys_platform != 'darwin' and sys_platform != 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03' and extra != 'extra-26-triton-connector-workspace-triton-26-09'",
-    "python_full_version < '3.13' and platform_machine == 's390x' and sys_platform != 'darwin' and sys_platform != 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03' and extra != 'extra-26-triton-connector-workspace-triton-26-09'",
 ]
 dependencies = [
-    { name = "flatbuffers", marker = "(platform_machine != 'aarch64' and sys_platform == 'win32') or (platform_machine == 's390x' and sys_platform != 'darwin' and sys_platform != 'win32') or (platform_machine != 's390x' and sys_platform != 'win32' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform == 'darwin' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform == 'win32' and extra == 'extra-26-triton-connector-workspace-triton-25-03')" },
+    { name = "flatbuffers", marker = "(platform_machine != 'ARM64' and platform_machine != 'aarch64' and sys_platform == 'win32') or (platform_machine == 'ARM64' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine == 'aarch64' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform != 'win32' and extra == 'extra-26-triton-connector-workspace-triton-25-03')" },
     { name = "numpy", version = "1.26.4", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-26-triton-connector-workspace-triton-25-03'" },
-    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine == 's390x' and sys_platform != 'darwin' and sys_platform != 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (platform_machine == 's390x' and sys_platform != 'darwin' and sys_platform != 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine != 'aarch64' and sys_platform == 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (platform_machine != 'aarch64' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine != 's390x' and sys_platform != 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine != 's390x' and sys_platform != 'win32' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (sys_platform == 'darwin' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform == 'darwin' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (sys_platform == 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (extra != 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09')" },
-    { name = "packaging", marker = "(platform_machine != 'aarch64' and sys_platform == 'win32') or (platform_machine == 's390x' and sys_platform != 'darwin' and sys_platform != 'win32') or (platform_machine != 's390x' and sys_platform != 'win32' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform == 'darwin' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform == 'win32' and extra == 'extra-26-triton-connector-workspace-triton-25-03')" },
+    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine != 'ARM64' and platform_machine != 'aarch64' and sys_platform == 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (platform_machine != 'ARM64' and platform_machine != 'aarch64' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine != 'ARM64' and platform_machine != 'aarch64' and extra != 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (platform_machine == 'ARM64' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine == 'ARM64' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (platform_machine == 'aarch64' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine == 'aarch64' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (sys_platform != 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform != 'win32' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09')" },
+    { name = "packaging", marker = "(platform_machine != 'ARM64' and platform_machine != 'aarch64' and sys_platform == 'win32') or (platform_machine == 'ARM64' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine == 'aarch64' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform != 'win32' and extra == 'extra-26-triton-connector-workspace-triton-25-03')" },
     { name = "protobuf", version = "5.29.6", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-26-triton-connector-workspace-triton-25-03'" },
-    { name = "protobuf", version = "6.33.6", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine == 's390x' and sys_platform != 'darwin' and sys_platform != 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (platform_machine == 's390x' and sys_platform != 'darwin' and sys_platform != 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine != 'aarch64' and sys_platform == 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (platform_machine != 'aarch64' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine != 's390x' and sys_platform != 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine != 's390x' and sys_platform != 'win32' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (sys_platform == 'darwin' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform == 'darwin' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (sys_platform == 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (extra != 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09')" },
+    { name = "protobuf", version = "6.33.6", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine != 'ARM64' and platform_machine != 'aarch64' and sys_platform == 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (platform_machine != 'ARM64' and platform_machine != 'aarch64' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine != 'ARM64' and platform_machine != 'aarch64' and extra != 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (platform_machine == 'ARM64' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine == 'ARM64' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (platform_machine == 'aarch64' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine == 'aarch64' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (sys_platform != 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform != 'win32' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/b3/bd/2ac094311163b803e3626c3937461d6900934bd56cca7601f6150ff860c3/onnxruntime-1.31.0-cp312-cp312-macosx_14_0_arm64.whl", hash = "sha256:aaab9b3af536b06ca27ab5e35e3d429c97457ce76cf298af103f687e8b9975c0", size = 20882054, upload-time = "2026-10-09T04:18:18.811Z" },
@@ -3942,26 +3886,33 @@ wheels = [
 ]
 
 [[package]]
+name = "onnxruntime-ep-nv-tensorrt-rtx-cu13"
+version = "0.4.0"
+source = { registry = "https://pypi.org/simple" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/9c/68/093626a054300fa7f4f1a6d18b775d185034c6bb7fb056ac4f9d1e9b50d4/onnxruntime_ep_nv_tensorrt_rtx_cu13-0.4.0-py3-none-manylinux_2_28_x86_64.whl", hash = "sha256:68b8f7306b50cf76daf997b8be24ec3813498c15d48e0ddd211db14f2a9daa19", size = 143733764, upload-time = "2026-08-14T08:06:18.272Z" },
+    { url = "https://files.pythonhosted.org/packages/41/63/ef110d73730969957740d770b29c158ca79a9df32c65ee081b01f8b64124/onnxruntime_ep_nv_tensorrt_rtx_cu13-0.4.0-py3-none-manylinux_2_35_aarch64.whl", hash = "sha256:0ccf6a636f9f49d74e3e7e3b1b90287aa1c818db770b47fad6e8aa344f4290a5", size = 133235407, upload-time = "2026-08-19T05:04:41.271Z" },
+    { url = "https://files.pythonhosted.org/packages/0c/7d/7dae1810328c4ddc611129b66fa11edd14c8c814ac1b206c3fac481541af/onnxruntime_ep_nv_tensorrt_rtx_cu13-0.4.0-py3-none-win_amd64.whl", hash = "sha256:8aa0db63e31384024409818789eaa8ad136f0e83681dda204b7e3d178df2ff69", size = 104947525, upload-time = "2026-08-12T11:10:45.329Z" },
+    { url = "https://files.pythonhosted.org/packages/ea/da/7208fd4679431230e27811ce49572c37b81648e3b5db7d258a3cd65c733b/onnxruntime_ep_nv_tensorrt_rtx_cu13-0.4.0-py3-none-win_arm64.whl", hash = "sha256:be72baa379319b1df502758105d910531b15aa71545619758a00060339f78649", size = 96718908, upload-time = "2026-08-12T11:11:52.685Z" },
+]
+
+[[package]]
 name = "onnxruntime-gpu"
 version = "1.22.0"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version >= '3.15' and platform_machine == 'ARM64' and sys_platform == 'win32'",
     "python_full_version >= '3.15' and platform_machine != 'ARM64' and platform_machine != 'aarch64' and platform_machine != 's390x' and sys_platform == 'win32'",
-    "python_full_version == '3.14.*' and platform_machine == 'ARM64' and sys_platform == 'win32'",
-    "python_full_version == '3.13.*' and platform_machine == 'ARM64' and sys_platform == 'win32'",
-    "python_full_version < '3.13' and platform_machine == 'ARM64' and sys_platform == 'win32'",
     "python_full_version == '3.14.*' and platform_machine != 'ARM64' and platform_machine != 'aarch64' and platform_machine != 's390x' and sys_platform == 'win32'",
     "python_full_version == '3.13.*' and platform_machine != 'ARM64' and platform_machine != 'aarch64' and platform_machine != 's390x' and sys_platform == 'win32'",
     "python_full_version < '3.13' and platform_machine != 'ARM64' and platform_machine != 'aarch64' and platform_machine != 's390x' and sys_platform == 'win32'",
 ]
 dependencies = [
-    { name = "coloredlogs", marker = "platform_machine != 'aarch64' and platform_machine != 's390x' and sys_platform == 'win32'" },
-    { name = "flatbuffers", marker = "platform_machine != 'aarch64' and platform_machine != 's390x' and sys_platform == 'win32'" },
-    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "platform_machine != 'aarch64' and platform_machine != 's390x' and sys_platform == 'win32'" },
-    { name = "packaging", marker = "platform_machine != 'aarch64' and platform_machine != 's390x' and sys_platform == 'win32'" },
-    { name = "protobuf", version = "6.33.6", source = { registry = "https://pypi.org/simple" }, marker = "platform_machine != 'aarch64' and platform_machine != 's390x' and sys_platform == 'win32'" },
-    { name = "sympy", marker = "platform_machine != 'aarch64' and platform_machine != 's390x' and sys_platform == 'win32'" },
+    { name = "coloredlogs", marker = "platform_machine != 'ARM64' and platform_machine != 'aarch64' and sys_platform == 'win32'" },
+    { name = "flatbuffers", marker = "platform_machine != 'ARM64' and platform_machine != 'aarch64' and sys_platform == 'win32'" },
+    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "platform_machine != 'ARM64' and platform_machine != 'aarch64' and sys_platform == 'win32'" },
+    { name = "packaging", marker = "platform_machine != 'ARM64' and platform_machine != 'aarch64' and sys_platform == 'win32'" },
+    { name = "protobuf", version = "6.33.6", source = { registry = "https://pypi.org/simple" }, marker = "platform_machine != 'ARM64' and platform_machine != 'aarch64' and sys_platform == 'win32'" },
+    { name = "sympy", marker = "platform_machine != 'ARM64' and platform_machine != 'aarch64' and sys_platform == 'win32'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/b5/5c/3f9700ba277d52c121dd2cebc8a672fb60b53e888972fc6682b6692a766c/onnxruntime_gpu-1.22.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:86b064c8f6cbe6da03f51f46351237d985f8fd5eb907d3f9997ea91881131a13", size = 283199528, upload-time = "2025-05-09T19:39:54.489Z" },
@@ -4644,6 +4595,15 @@ wheels = [
 ]
 
 [[package]]
+name = "platformdirs"
+version = "4.13.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/80/a8/66d45abadff219e36e2a824181b8f6a67e7ed4572934d6252c71c29d5731/platformdirs-4.13.0.tar.gz", hash = "sha256:1aa0b0d3f224c1f07c295121e312a5a24a180d6ae5a8425ea1784b3e3863e9c0", size = 61094, upload-time = "2026-10-11T02:05:24.109Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/8d/15/1633010b26e88e872c93b67c0b6c5e174fb74cb6fb5c1472b4d51d4a8f22/platformdirs-4.13.0-py3-none-any.whl", hash = "sha256:3dbcf4cd708f21cf876c4eaa90e58412bc4f033d87143f41b1493ff77c25b7e1", size = 32724, upload-time = "2026-10-11T02:05:22.776Z" },
+]
+
+[[package]]
 name = "plotly"
 version = "6.9.0"
 source = { registry = "https://pypi.org/simple" }
@@ -4708,6 +4668,22 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/06/1a/7737e7a0774da3c3824d654993cf57adc915cb04660212f03406334d8c0b/pprintpp-0.4.0.tar.gz", hash = "sha256:ea826108e2c7f49dc6d66c752973c3fc9749142a798d6b254e1e301cfdbc6403", size = 17995, upload-time = "2018-07-01T01:42:34.87Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/4e/d1/e4ed95fdd3ef13b78630280d9e9e240aeb65cc7c544ec57106149c3942fb/pprintpp-0.4.0-py2.py3-none-any.whl", hash = "sha256:b6b4dcdd0c0c0d75e4d7b2f21a9e933e5b2ce62b26e1a54537f9651ae5a5c01d", size = 16952, upload-time = "2018-07-01T01:42:36.496Z" },
+]
+
+[[package]]
+name = "pre-commit"
+version = "4.7.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "cfgv" },
+    { name = "identify" },
+    { name = "nodeenv" },
+    { name = "pyyaml" },
+    { name = "virtualenv" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/3a/c3/6965c2690ddce885ec75121572d065a5b94c5a5d8d3e657927ecda9fd715/pre_commit-4.7.0.tar.gz", hash = "sha256:1f3deee12b914c8fa184bd2b5953391c2e4f36763e403d4a23dc9983fa7c6e86", size = 198120, upload-time = "2026-10-12T20:45:40.32Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/eb/83/ce0a196e4f7b20b11ce3aa1fc72fb973f64b7628d51c1b8aebad37fb7f81/pre_commit-4.7.0-py2.py3-none-any.whl", hash = "sha256:2e229038ad3656081b70c27913157e4b636ef306f643f024a8a8e3f0f7b2f877", size = 226261, upload-time = "2026-10-12T20:45:38.858Z" },
 ]
 
 [[package]]
@@ -5371,6 +5347,18 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/66/c0/0c8b6ad9f17a802ee498c46e004a0eb49bc148f2fd230864601a86dcf6db/python-dateutil-2.9.0.post0.tar.gz", hash = "sha256:37dd54208da7e1cd875388217d5e00ebd4179249f90fb72437e91a35459a0ad3", size = 342432, upload-time = "2024-03-01T18:36:20.211Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/ec/57/56b9bcc3c9c6a792fcbaf139543cee77261f3651ca9da0c93f5c1221264b/python_dateutil-2.9.0.post0-py2.py3-none-any.whl", hash = "sha256:a8b2bc7bffae282281c8140a97d3aa9c14da0b136dfe83f850eea9a5f7470427", size = 229892, upload-time = "2024-03-01T18:36:18.57Z" },
+]
+
+[[package]]
+name = "python-discovery"
+version = "1.6.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "filelock" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/b0/73/54993df8fc57e906dc9b7e01d1d9b0b2d3eb0ce3190639e33dccb12853f7/python_discovery-1.6.2.tar.gz", hash = "sha256:cd1738ca1d37c86ef9d0b654dd46fcee1e41c97c6add12575e8501ced39afdb4", size = 86921, upload-time = "2026-10-10T01:24:27.912Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/61/3b/50ed32583bfffa737df67d33b9c15d7b25df232c55ab606d059f610ef6ca/python_discovery-1.6.2-py3-none-any.whl", hash = "sha256:f0c697f95a3aaec4174a6e5e58f5885e25768684bafc76f1afde384709ebdcf2", size = 38912, upload-time = "2026-10-10T01:24:26.721Z" },
 ]
 
 [[package]]
@@ -6459,6 +6447,7 @@ dev = [
     { name = "hypothesis" },
     { name = "import-linter" },
     { name = "mypy" },
+    { name = "pre-commit" },
     { name = "pycocotools" },
     { name = "pyright" },
     { name = "pytest" },
@@ -6487,6 +6476,7 @@ dev = [
     { name = "hypothesis" },
     { name = "import-linter" },
     { name = "mypy" },
+    { name = "pre-commit" },
     { name = "pycocotools", specifier = ">=2.0.10,<3" },
     { name = "pyright" },
     { name = "pytest" },
@@ -6552,15 +6542,14 @@ inference = [
 onnx = [
     { name = "onnx", version = "1.19.0", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version >= '3.13' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09')" },
     { name = "onnx", version = "1.21.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13' or extra == 'extra-19-triton-deploy-tools-tensorrt11' or extra != 'extra-26-triton-connector-workspace-triton-25-03' or (extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09')" },
-    { name = "onnxruntime", version = "1.24.4", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine != 's390x' and sys_platform != 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (platform_machine != 's390x' and sys_platform != 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine == 'aarch64' and sys_platform == 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (platform_machine == 'aarch64' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine != 'aarch64' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine != 'aarch64' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (sys_platform == 'darwin' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (sys_platform == 'darwin' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform != 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform != 'win32' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (sys_platform == 'darwin' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (extra != 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09')" },
-    { name = "onnxruntime", version = "1.31.0", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine != 'aarch64' and sys_platform == 'win32') or (platform_machine == 's390x' and sys_platform != 'darwin' and sys_platform != 'win32') or (platform_machine != 's390x' and sys_platform != 'win32' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform == 'darwin' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform == 'win32' and extra == 'extra-26-triton-connector-workspace-triton-25-03')" },
+    { name = "onnxruntime", version = "1.24.4", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine != 'ARM64' and platform_machine != 'aarch64' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine != 'ARM64' and platform_machine != 'aarch64' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (platform_machine == 'ARM64' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (platform_machine == 'ARM64' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine == 'aarch64' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (platform_machine == 'aarch64' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine == 'ARM64' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (platform_machine == 'aarch64' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (sys_platform != 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (sys_platform != 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform != 'win32' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09')" },
+    { name = "onnxruntime", version = "1.31.0", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine != 'ARM64' and platform_machine != 'aarch64' and sys_platform == 'win32') or (platform_machine == 'ARM64' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine == 'aarch64' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform != 'win32' and extra == 'extra-26-triton-connector-workspace-triton-25-03')" },
 ]
 pipeline = [
     { name = "triton-connector-raw-python" },
 ]
 tensorrt11 = [
-    { name = "nvidia-modelopt", version = "0.46.0", source = { registry = "https://pypi.org/simple" }, extra = ["onnx"], marker = "(platform_machine == 'ARM64' and sys_platform == 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (platform_machine == 'ARM64' and sys_platform == 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine != 'ARM64' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (platform_machine != 'ARM64' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (sys_platform != 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform != 'win32' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09') or (extra != 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09')" },
-    { name = "nvidia-modelopt", version = "0.46.1", source = { registry = "https://pypi.org/simple" }, extra = ["onnx"], marker = "(platform_machine != 'ARM64' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (platform_machine != 'ARM64' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (sys_platform != 'win32' and extra == 'extra-19-triton-deploy-tools-tensorrt11') or (sys_platform != 'win32' and extra != 'extra-26-triton-connector-workspace-triton-25-03') or (extra == 'extra-19-triton-deploy-tools-tensorrt11' and extra == 'extra-26-triton-connector-workspace-triton-25-03') or (extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09')" },
+    { name = "nvidia-modelopt", extra = ["onnx"], marker = "extra == 'extra-19-triton-deploy-tools-tensorrt11' or extra != 'extra-26-triton-connector-workspace-triton-25-03' or (extra == 'extra-26-triton-connector-workspace-triton-25-03' and extra == 'extra-26-triton-connector-workspace-triton-26-09')" },
 ]
 visualization = [
     { name = "fiftyone" },
@@ -6854,6 +6843,22 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/e3/05/b17359e1cefb4f909b5e40b1b90a496d987258916dbbf88e842c729f510e/urllib3-2.8.0.tar.gz", hash = "sha256:63bf2ead4c879426ebf22ef2a781eeb4aa3b4ae798a0435506f8687fd5bb9b63", size = 458972, upload-time = "2026-09-15T19:29:36.253Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/92/9d/c4e665119135114480843e7ab388fa94d8480650450e6f8e26b70d323a4c/urllib3-2.8.0-py3-none-any.whl", hash = "sha256:0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3", size = 135717, upload-time = "2026-09-15T19:29:34.577Z" },
+]
+
+[[package]]
+name = "virtualenv"
+version = "21.14.5"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "distlib" },
+    { name = "filelock" },
+    { name = "packaging" },
+    { name = "platformdirs" },
+    { name = "python-discovery" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/c4/f9/f323b3b6058cff3853b31cf6a49c0425ed797bf9611572ec10d065e08bac/virtualenv-21.14.5.tar.gz", hash = "sha256:c4cb6c13e46b57225a999c7e22a09b163393878facc7ac4c059a57f46faa1647", size = 5467127, upload-time = "2026-10-02T17:42:25.613Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/df/93/084f10ebbecdedf7902ed68fbecc903f0e9c5742155bfffb05eccbc071da/virtualenv-21.14.5-py3-none-any.whl", hash = "sha256:b0651e0174982bba17cc6f0aaa2ef496730cb85a3f35eb5d1119d1c904f7d1da", size = 5487482, upload-time = "2026-10-02T17:42:23.38Z" },
 ]
 
 [[package]]
