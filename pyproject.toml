@@ -26,7 +26,7 @@ triton-deploy-tools = { workspace = true }
 [dependency-groups]
 dev = [
   "triton-contracts", "triton-connector-raw-python", "triton-deploy-tools",
-  "ruff", "mypy", "pyright", "vulture", "import-linter", "pre-commit",
+  "ruff", "mypy", "pyright", "vulture", "import-linter",
   "pytest", "pytest-asyncio", "pytest-cov", "hypothesis",
   "types-PyYAML", "types-psutil", "types-requests", "types-tqdm",
   "pycocotools>=2.0.10,<3",
