@@ -5,8 +5,8 @@
     {
       "source": "packages/triton_model_tools/README.md",
       "source_sha256": "86ef0c727d91dd32ea2d9454ebe248214f88a42d77353c2fb516cee685058deb",
-      "destination": "docs/migration.md",
-      "disposition": "Replaced package prose with this migration guide and workspace deployment documentation."
+      "destination": "DOCS.md",
+      "disposition": "Replaced package prose with the workspace reference (DOCS.md)."
     },
     {
       "source": "packages/triton_model_tools/pyproject.toml",
@@ -491,8 +491,8 @@
     {
       "source": "packages/triton_shared_models/README.md",
       "source_sha256": "26a879e8b5139b8557d8858db5055a43ba4b8d3cefdf81efd2265c8c44d69d45",
-      "destination": "docs/migration.md",
-      "disposition": "Replaced package prose with this migration guide and workspace deployment documentation."
+      "destination": "DOCS.md",
+      "disposition": "Replaced package prose with the workspace reference (DOCS.md)."
     },
     {
       "source": "packages/triton_shared_models/pyproject.toml",

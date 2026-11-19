@@ -7,9 +7,19 @@ from triton_connector.adapters.metrics import MetricsPublisher, ProcessMetricsSa
 
 if TYPE_CHECKING:
     from triton_connector.adapters.triton import GrpcClient
+from triton_connector.policy import metric_catalog as catalog
 from triton_connector.policy.metrics import MetricsAccumulator
 from triton_contracts.errors import RetryableError
 from triton_contracts.events import Metric
+
+
+def test_finite_family_rejects_new_unlisted_status() -> None:
+    with pytest.raises(ValueError, match="unsupported"):
+        catalog.OUTCOME.resolve("new-status")
+
+
+def test_histogram_units_are_explicit() -> None:
+    assert catalog.ROUTE_MS.unit == "ms"
 
 
 def test_bounded_metrics_cumulative_counts_percentiles_and_series() -> None:
