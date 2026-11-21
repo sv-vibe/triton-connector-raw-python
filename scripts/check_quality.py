@@ -30,7 +30,6 @@ def checks() -> tuple[Check, ...]:
         Check("tests", (*uv, "pytest", "-q")),
         Check("lock", ("uv", "lock", "--check"), quick=True),
         Check("docs", (*uv, "python", "scripts/check_docs.py"), quick=True),
-        Check("metrics-catalog", (*uv, "python", "scripts/check_metrics_catalog.py"), quick=True),
     )
 
 

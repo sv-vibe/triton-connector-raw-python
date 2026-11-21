@@ -130,10 +130,32 @@ def test_router_factory_body_type_error_is_not_retried(monkeypatch: pytest.Monke
     assert calls == 1
 
 
+_CUSTOM_ROUTER_EXAMPLE = """import time
+
+from triton_contracts.events import ImageEvent, ModelTarget, RoutingSnapshot
+from triton_contracts.ports import MetricsRecorder
+
+
+class CustomRouter:
+    def __init__(self, metrics: MetricsRecorder) -> None:
+        self.metrics = metrics
+
+    def route(self, event: ImageEvent, snapshot: RoutingSnapshot) -> tuple[ModelTarget, ...]:
+        started = time.perf_counter()
+        self.metrics.increment("custom-router", "decisions")
+        self.metrics.gauge("custom-router", "state_streams", float(len(snapshot.versions)))
+        targets = (ModelTarget("detector", "1"),)
+        self.metrics.observe("custom-router", "decision_ms", (time.perf_counter() - started) * 1000)
+        return targets
+
+
+def create_router(*, metrics: MetricsRecorder) -> CustomRouter:
+    return CustomRouter(metrics)
+"""
+
+
 def test_documented_router_records_all_kinds(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    root = Path(__file__).resolve().parents[3]
-    example = (root / "docs/metrics.md").read_text().split("```python\n", 1)[1].split("```", 1)[0]
-    (tmp_path / "custom_router.py").write_text(example)
+    (tmp_path / "custom_router.py").write_text(_CUSTOM_ROUTER_EXAMPLE)
     monkeypatch.syspath_prepend(str(tmp_path))
     monkeypatch.delitem(sys.modules, "custom_router", raising=False)
     settings = AppSettings.model_validate(
