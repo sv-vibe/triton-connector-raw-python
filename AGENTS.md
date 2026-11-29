@@ -66,12 +66,12 @@ There are no git hooks. Run checks directly from the repo root:
 
 ## Delivery
 
-- Issues, specs and plans live in Linear: team `SIP`, project `triton-connector-raw-python`. Search before creating; link issues and PRs both ways.
-- Linear states: Triage, Backlog, Todo, In Progress, In Review, Done, Canceled, Duplicate. One readiness label (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix` -> Canceled) and one category label (`Bug`, `Feature`, `Improvement`) per issue; no lowercase duplicates.
-- Move to In Progress when starting and In Review when implementation and selected verification are ready. Done only after the merged PR reaches `main` and acceptance criteria hold; record the checks actually run in the issue.
-- Ticket description: outcome, scope, plan where needed, acceptance checklist, selected verification. Features are parent issues with sub-issues; blocking uses Linear's blocked-by relation, and a ready label never overrides an open blocker. Start dependent work only once its prerequisite is verified on the base branch; merges still follow the dependency order.
-- An In Review issue whose PR has merged: check acceptance, then move it to Done. Confirm a GitHub check, branch protection or Linear automation exists before relying on it.
-- Work on a task branch named with the issue id (`SIP-NN`); PR title carries the id, PR body lists every included issue; a draft PR may hold incomplete work. Agents push the task branch and open a PR against `main` in GitHub `BuckanovNikita/triton-connector-raw-python`; humans merge.
+- Issues, specs and plans live in GitHub Issues in `BuckanovNikita/triton-connector-raw-python`. Search open and closed issues before creating; link issues and PRs both ways. Imported issues retain `SIP-NN` for historical search.
+- Open stages are exactly one of `stage: Triage`, `stage: Backlog`, `stage: Todo`, `stage: In Progress`, and `stage: In Review`. Triage roles map to stages: `needs-triage` → `stage: Triage`, `needs-info` → `stage: Backlog`, `ready-for-agent` → `stage: Todo`, and `ready-for-human` → `stage: Triage` plus the `ready-for-human` label. `wontfix` closes as not planned with the `wontfix` label. Use one category label (`bug` or `enhancement`) per issue.
+- Set `stage: In Progress` when starting and `stage: In Review` when implementation and selected verification are ready. Close as completed only after the merged PR reaches `main` and acceptance criteria hold; record the checks actually run in the issue.
+- Ticket description: outcome, scope, plan where needed, acceptance checklist, selected verification. Features are parent issues with sub-issues; blocking uses GitHub blocked-by links where available, or qualified issue URLs, and a ready label never overrides an open blocker. Start dependent work only once its prerequisite is verified on the base branch; merges still follow the dependency order.
+- An issue at `stage: In Review` whose PR has merged: check acceptance, then close as completed. Confirm a GitHub check or branch protection exists before relying on it.
+- Work on a task branch named with the local GitHub issue number (`123`); PR title carries `#123`, and the PR body lists every included issue. Use `Closes #123` in the PR body for each local issue it completes; a draft PR may hold incomplete work. Agents push the task branch and open a PR against `main` in GitHub `BuckanovNikita/triton-connector-raw-python`; humans merge.
 - Never push `main` or merge into it locally. No automatic tags, releases or deployments.
 - Before marking a PR ready, run the full gate on the final committed content; repeat after any auto-fix until it passes unchanged.
 
@@ -84,7 +84,7 @@ There are no git hooks. Run checks directly from the repo root:
 - Trimming a side stream's only update for a key loses that key on restart.
 - Use only task-owned integration services; never commandeer shared Redis, Triton or GPU workloads.
 - Test infrastructure is moving from local Docker launchers to the shared local Kubernetes cluster; its operating guide is the AGENTS.md and DOCS.md of the k8s-infra repository. Use own namespaces (prefix such as `triton-it-<id>`), never protected ones (`clearml`, `mongodb`, `ingress-nginx`, `infra-janitor`, `default`, `kube-*`). Every own namespace carries a `ResourceQuota` (the sweeper report is the check) and a `LimitRange` (CPU/memory quotas reject pods without requests). Default storage class or `emptyDir`; `kubectl port-forward` for host access; deploy a private FiftyOne database where needed. The cluster has one GPU slot: request `nvidia.com/gpu: 1` only where a test needs it. Namespaces are swept 48 h after creation or on a restart, so tooling must recreate them.
-- Open migration (done when Triton/Redis test dependencies run in own quota-carrying namespaces instead of Docker launchers and fixed localhost endpoints, and the owner is told): track it in Linear before starting.
+- Open migration (done when Triton/Redis test dependencies run in own quota-carrying namespaces instead of Docker launchers and fixed localhost endpoints, and the owner is told): track it in GitHub Issues before starting.
 
 ## Working agreement
 - At the start of work, state the worktree path, the current branch and its relation to the default branch; say when remote refs were not fetched.
