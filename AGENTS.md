@@ -66,12 +66,12 @@ There are no git hooks. Run checks directly from the repo root:
 
 ## Delivery
 
-- Issues, specs and plans live in GitHub Issues in `BuckanovNikita/triton-connector-raw-python`. Search open and closed issues before creating; link issues and PRs both ways. Imported issues retain `SIP-NN` for historical search.
+- Issues, specs and plans live in GitHub Issues in `sv-vibe/triton-connector-raw-python`. Search open and closed issues before creating; link issues and PRs both ways. Imported issues retain `SIP-NN` for historical search.
 - Open stages are exactly one of `stage: Triage`, `stage: Backlog`, `stage: Todo`, `stage: In Progress`, and `stage: In Review`. Triage roles map to stages: `needs-triage` → `stage: Triage`, `needs-info` → `stage: Backlog`, `ready-for-agent` → `stage: Todo`, and `ready-for-human` → `stage: Triage` plus the `ready-for-human` label. `wontfix` closes as not planned with the `wontfix` label. Use one category label (`bug` or `enhancement`) per issue.
 - Set `stage: In Progress` when starting and `stage: In Review` when implementation and selected verification are ready. Close as completed only after the merged PR reaches `main` and acceptance criteria hold; record the checks actually run in the issue.
 - Ticket description: outcome, scope, plan where needed, acceptance checklist, selected verification. Features are parent issues with sub-issues; blocking uses GitHub blocked-by links where available, or qualified issue URLs, and a ready label never overrides an open blocker. Start dependent work only once its prerequisite is verified on the base branch; merges still follow the dependency order.
 - An issue at `stage: In Review` whose PR has merged: check acceptance, then close as completed. Confirm a GitHub check or branch protection exists before relying on it.
-- Work on a task branch named with the local GitHub issue number (`123`); PR title carries `#123`, and the PR body lists every included issue. Use `Closes #123` in the PR body for each local issue it completes; a draft PR may hold incomplete work. Agents push the task branch and open a PR against `main` in GitHub `BuckanovNikita/triton-connector-raw-python`; humans merge.
+- Work on a task branch named with the local GitHub issue number (`123`); PR title carries `#123`, and the PR body lists every included issue. Use `Closes #123` in the PR body for each local issue it completes; a draft PR may hold incomplete work. Agents push the task branch and open a PR against `main` in GitHub `sv-vibe/triton-connector-raw-python`; humans merge.
 - Never push `main` or merge into it locally. No automatic tags, releases or deployments.
 - Before marking a PR ready, run the full gate on the final committed content; repeat after any auto-fix until it passes unchanged.
 
