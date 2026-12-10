@@ -41,6 +41,9 @@ select = ["ALL"]
 # Formatter/docstring conflicts and the established project exception for inline errors.
 ignore = ["COM812", "ISC001", "D203", "D213", "EM", "TRY003", "CPY001"]
 
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"__future__.annotations".msg = "Use runtime-evaluated annotations."
+
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101", "D", "INP001", "PLR2004", "SLF001"]
 
