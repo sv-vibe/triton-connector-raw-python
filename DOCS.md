@@ -29,17 +29,7 @@ Read on demand. Rules that bind every change are in [AGENTS.md](AGENTS.md); the 
 
 ## Decisions
 
-No decision identifiers are cited in code. Binding decisions:
-
-- Single-image requests: one encoded image per Triton request, unbatched public ensemble; only Triton batches, on the inner fixed-shape model. No client batch API or aggregation timer; Redis pipelining only for telemetry.
-- JPEG input wire is physical `[1,N]` (manifest `input_shape: [1,-1]`, `max_batch_size=0`); rank-one input crashes Triton 26.09 (SIGFPE); DALI output must not duplicate the batch axis.
-- Delivery is at-least-once for inference, idempotent for publication; no exactly-once model execution.
-- Routing state is broadcast to every worker and bounded by `max_state_keys`; overflow stops the worker instead of evicting.
-- Strict parity defaults are global; FP16 relaxations are per precision via `ReferenceConfig.parity_by_precision` only.
-- FP16 ONNX/FP32 mismatches come from discontinuous NMS outcomes (score ties, IoU crossing 0.45), not preprocessing/NMS/rescale/comparator defects; those algorithms stay unchanged.
-- Native TensorRT 26.09 FP16 acceptance at P/R >= 0.985 is an owner-approved post-result operational acceptance, not a blind evaluation.
-- Production client timeout default stays 30 s; cold 25.03 graphs need warm-up or a larger `models.<alias>.timeout_s` (integration fixtures use 120).
-- Mixed-decoder CPU affinity defaults to off (avoids the 25.03 NVML error).
+Current records cover [worker contracts, delivery, routing, telemetry, serving and evaluation](docs/adr/README.md). [Verification and migration plan](docs/current-plan.md)
 
 ## Interfaces and contracts
 
@@ -119,7 +109,7 @@ Deploy-tools extras: `export`, `onnx`, `inference`, `visualization`, `dali`, `pi
 - Recovery: pending entries are reclaimed after the owner lease expires; never trim or delete pending input payloads; retain full side-stream history or republish a snapshot before restart.
 - Packaging: `uv build --all-packages`, then install the wheels in an isolated env outside the tree and check CLI help and bundled templates; a default worker install must not pull Torch, Ultralytics or FiftyOne.
 - Tests with services: real-Redis tests (`-m integration`) start an owned `redis-server` on a temp Unix socket (`REDIS_SERVER` overrides the executable). GPU: `RUN_TRITON_GPU=1 uv run pytest tests/integration/test_triton_profiles.py -m gpu -k <25.03|26.09>` (Docker + NVIDIA). Run 25.03 checks with `uv run --no-sync --with 'tritonclient[grpc]==2.56.*' ...`. Deploy-tools service tests: `TRITON_DEPLOY_TEST_SERVICES=1`, `TRITON_DEPLOY_TEST_GRPC_URL`, `TRITON_DEPLOY_TEST_REDIS_URL`, `TRITON_DEPLOY_TEST_REPOSITORY`, `TRITON_DEPLOY_COCO_IMAGES`.
-- Endpoint defaults pending infra migration: `bootstrap/config.py` Redis localhost, `triton_contracts/models.py` Triton `localhost:8001`, examples use Redis 6379 and Triton 8001/8002; test and benchmark launchers docker-create Triton with dynamic loopback ports.
+- Endpoint defaults (see the [current verification plan](docs/current-plan.md)): `bootstrap/config.py` Redis localhost, `triton_contracts/models.py` Triton `localhost:8001`, examples use Redis 6379 and Triton 8001/8002; test and benchmark launchers docker-create Triton with dynamic loopback ports.
 - Migration provenance: deploy tools came from `triton_model_tools` and `triton_shared_models` (triton-redis-connector at `3aef6ea5a0e4067250fab670a1afea558f4561bb`); `packages/triton-deploy-tools/migration_inventory.json` records source SHA-256, destination and rationale per file; `shared/*` algorithms live in `triton_deploy_tools._algorithms`.
 
 ## History
