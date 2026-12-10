@@ -1,0 +1,5 @@
+# Bound metrics independently of outcome delivery
+
+Worker, model and server telemetry have different cardinalities and can fail independently of image processing. Aggregate metrics behind an injected recorder and publish to a separate Redis stream with bounded queues and best-effort delivery.
+
+The recorder exposes counters, gauges and histogram observations to built-ins and extensions. Bounded samples and series limit memory. Process, Triton and optional Prometheus samplers feed the same pipeline. Consumers can observe drops and failures, and retrying a partial pipeline can duplicate samples. Outcome ownership checks apply only to the outcome stream. [Aggregation policy](../../packages/triton-connector/src/triton_connector/policy/metrics.py) · [Built-in measures](../../packages/triton-connector/src/triton_connector/policy/metric_catalog.py) · [Sampling and transport](../../packages/triton-connector/src/triton_connector/adapters/metrics.py) · [Delivery and limits](../../packages/triton-connector/tests/test_metric_pipeline.py)
