@@ -47,3 +47,42 @@ async def test_overlapping_harness_and_benchmark(redis_client: AsyncRedis, tmp_p
             ) == {bench_id}
             assert first.collect_results(1, expected_ids={first_id})[0].image_path == first_id
         assert len(client.xreadgroup("external", "other", {"out": ">"})[0][1]) == 3
+
+
+@pytest.mark.parametrize(("extra", "expected"), [(["--count", "1"], 1), ([], 2)])
+async def test_populate_only_cli_exits_after_readback(
+    redis_client: AsyncRedis, tmp_path: Path, extra: list[str], expected: int
+) -> None:
+    import asyncio  # noqa: PLC0415 - run the installed CLI inside the isolated Redis fixture.
+    import sys  # noqa: PLC0415
+
+    url = f"unix://{redis_client.connection_pool.connection_kwargs['path']}"
+    for name in ("b.jpg", "a.png"):
+        (tmp_path / name).write_bytes(b"image")
+    process = await asyncio.create_subprocess_exec(
+        sys.executable,
+        "-m",
+        "triton_deploy_tools",
+        "e2e-test",
+        "--image-dir",
+        str(tmp_path),
+        "--model",
+        "test",
+        "--redis-url",
+        url,
+        "--populate-only",
+        "--verify",
+        *extra,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.STDOUT,
+    )
+    try:
+        async with asyncio.timeout(10):
+            stdout, _ = await process.communicate()
+    finally:
+        if process.returncode is None:
+            process.kill()
+            await process.wait()
+    assert process.returncode == 0, stdout
+    assert b"Verification passed" in stdout
+    assert await redis_client.xlen("camera_images") == expected
