@@ -35,7 +35,7 @@ There are no git hooks. Run checks directly from the repo root:
 
 ## Language standards
 
-- Never use `from __future__ import annotations`; keep syntax valid for the declared Python floor.
+- Keep syntax valid for the declared Python floor.
 - Ruff selects ALL; project-wide ignores are only COM812, ISC001, D203, D213, EM, TRY003, CPY001. Every inline suppression names its rule and carries a reason. Apply lint fixes before formatting.
 - Strict mypy and strict Pyright on `packages` and `scripts`. Never weaken whole-file or global checking for an integration; narrow untyped SDKs at adapters and scope overrides to the affected modules (`tritonclient.*`, `msgpack.*` today). Prefer stubs over `ignore_missing_imports` or `Any`.
 - Explicit typing and typed attribute access; dynamic access only for opaque SDK objects, with a comment.
