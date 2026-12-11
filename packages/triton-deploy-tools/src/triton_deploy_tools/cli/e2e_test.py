@@ -71,7 +71,7 @@ def build_parser(subparsers: SubParsers) -> None:
         "--consumer-group",
         type=str,
         default="e2e-test",
-        help="Redis consumer group name (default: e2e-test)",
+        help="Compatibility option. Results are read with a private stream cursor.",
     )
     e2e_parser.add_argument(
         "--target-size",
@@ -184,8 +184,6 @@ def _run_populate_only(args: argparse.Namespace) -> None:
     logger.info("Image dir: {}", image_dir)
     logger.info("Redis: {}", redis_url)
 
-    redis_client: redis.Redis = redis_connection(redis_url)
-
     cfg = InspectionStreamConfig(
         camera_count=camera_count,
         event_type_label=event_type,
@@ -193,14 +191,11 @@ def _run_populate_only(args: argparse.Namespace) -> None:
         max_count=max_count,
     )
     generator = InspectionStreamGenerator(images_dir=image_dir, config=cfg)
-    result = populate_stream(redis_client, stream, generator(), maxlen=_XADD_MAXLEN)
-    message_ids = result.message_ids
-    logger.info("Pushed {} events to stream {}", len(message_ids), stream)
-
-    if verify:
-        _verify_messages(redis_client, stream, message_ids)
-
-    redis_client.close()
+    with closing(redis_connection(redis_url)) as redis_client:
+        result = populate_stream(redis_client, stream, generator(), maxlen=_XADD_MAXLEN)
+        logger.info("Pushed {} events to stream {}", result.count, stream)
+        if verify and not _verify_messages(redis_client, stream, result.message_ids):
+            raise ValueError("Stream verification failed")
 
 
 def _run_e2e_test(args: argparse.Namespace) -> None:

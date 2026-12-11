@@ -3,6 +3,7 @@
 import json
 import time
 import uuid
+from collections.abc import Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -11,9 +12,9 @@ if TYPE_CHECKING:
 
 from loguru import logger
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from redis.exceptions import ResponseError
+from redis.exceptions import RedisError
 from tqdm import tqdm
-from triton_contracts.events import Outcome
+from triton_contracts.events import Outcome, Value
 
 from triton_deploy_tools._optional import redis_connection
 from triton_deploy_tools.inference.detection_io import collect_image_paths
@@ -28,7 +29,6 @@ from triton_deploy_tools.testing.stream_populator import ImageStreamEntry
 from triton_deploy_tools.testing.stream_writer import populate_stream
 
 POLL_INTERVAL_S = 0.5
-CONSUMER_NAME = "e2e-harness"
 
 
 class E2ETestConfig(BaseModel):
@@ -56,24 +56,15 @@ class E2ETestConfig(BaseModel):
         return v
 
 
-def ensure_consumer_group(
-    redis_client: "redis.Redis",
-    stream: str,
-    group: str,
-) -> None:
-    """Create a Redis consumer group, ignoring BUSYGROUP if it already exists."""
-    try:
-        redis_client.xgroup_create(
-            name=stream,
-            groupname=group,
-            id="0",
-            mkstream=True,
-        )
-        logger.info("Created consumer group {} on stream {}", group, stream)
-    except ResponseError as exc:
-        if "BUSYGROUP" not in str(exc):
-            raise
-        logger.debug("Consumer group {} already exists on stream {}", group, stream)
+def output_tail(client: "redis.Redis", stream: str) -> bytes:
+    """Capture a concrete ID before submission, including when the output stream does not exist."""
+    rows: Any = client.xrevrange(stream, count=1)
+    if len(rows) == 0:
+        return b"0-0"
+    entry_id = rows[0][0]
+    if not isinstance(entry_id, bytes):
+        raise TypeError("Binary Redis stream IDs must be bytes")
+    return entry_id
 
 
 def deserialize_detections(raw_detections: str | list[dict[str, object]]) -> list[Detection]:
@@ -94,14 +85,33 @@ def _decode_result(fields: dict[bytes, bytes]) -> Outcome:
     return decode_outcome(payload)
 
 
+def _worker_detection(prediction: Mapping[str, Value]) -> Detection:
+    coords = prediction.get("xyxy")
+    if coords is None:
+        return Detection.model_validate(prediction)
+    if not isinstance(coords, (list, tuple)) or len(coords) != 4:  # noqa: PLR2004 - four box coordinates.
+        raise ValueError("Worker detection xyxy must contain four coordinates")
+    return Detection.model_validate(
+        {
+            **prediction,
+            **dict(zip(("x1", "y1", "x2", "y2"), coords, strict=True)),
+            "class_name": prediction.get("label", ""),
+        }
+    )
+
+
 class ConnectorE2ETestHarness:
     """Drives E2E tests: push images -> Redis -> connector -> Triton -> Redis -> collect results."""
 
     def __init__(self, config: E2ETestConfig) -> None:
-        """Initialize harness with config, connect to Redis, and create consumer group."""
+        """Connect to Redis and establish the initial private output cursor."""
         self._config = config
         self._redis: redis.Redis = redis_connection(config.redis_url)
-        ensure_consumer_group(self._redis, config.output_stream, config.consumer_group)
+        try:
+            self._cursor = output_tail(self._redis, config.output_stream)
+        except (RedisError, TypeError):
+            self._redis.close()
+            raise
 
     def close(self) -> None:
         """Close this harness's binary Redis connection."""
@@ -149,10 +159,8 @@ class ConnectorE2ETestHarness:
         block_ms = int(POLL_INTERVAL_S * MILLISECONDS_PER_SECOND)
 
         while len(results) < expected_count and time.monotonic() < deadline:
-            raw_messages: Any = self._redis.xreadgroup(
-                groupname=self._config.consumer_group,
-                consumername=CONSUMER_NAME,
-                streams={self._config.output_stream: ">"},
+            raw_messages: Any = self._redis.xread(
+                streams={self._config.output_stream: self._cursor},
                 count=expected_count - len(results),
                 block=block_ms,
             )
@@ -162,8 +170,8 @@ class ConnectorE2ETestHarness:
 
             for _stream_name, entries in raw_messages:
                 for msg_id, fields in entries:
+                    self._cursor = msg_id
                     outcome = _decode_result(fields)
-                    self._redis.xack(self._config.output_stream, self._config.consumer_group, msg_id)
                     identity = (outcome.source.stream, outcome.source.entry_id)
                     if outcome.source.stream != self._config.input_stream or identity in seen:
                         continue
@@ -206,7 +214,7 @@ class ConnectorE2ETestHarness:
         return ImageDetectionResult(
             image_path=image_name.decode("utf-8", errors="replace"),
             model_name=selected.model,
-            detections=[Detection.model_validate(prediction) for prediction in selected.predictions],
+            detections=[_worker_detection(prediction) for prediction in selected.predictions],
             inference_time_ms=TimeMetric(selected.elapsed_ms),
         )
 
@@ -215,6 +223,7 @@ class ConnectorE2ETestHarness:
         image_paths = collect_image_paths(image_dir)
 
         total_start = time.perf_counter()
+        self._cursor = output_tail(self._redis, self._config.output_stream)
         message_ids = self.push_test_images(image_paths)
         expected_ids = set(message_ids)
         results = self.collect_results(expected_count=len(expected_ids), expected_ids=expected_ids)

@@ -12,12 +12,12 @@ from triton_deploy_tools.benchmarks.pipeline_benchmark import _collect_with_time
 def test_collection_retains_source_ids_for_per_request_latency() -> None:
     outcome = Outcome(RawMessage("images", "123-0", {}), "completed", (ModelResult("sample", "", "detection"),))
     client = MagicMock()
-    client.xreadgroup.return_value = [(b"out", [(b"456-0", {b"data": encode_outcome(outcome)})])]
+    client.xread.return_value = [(b"out", [(b"456-0", {b"data": encode_outcome(outcome)})])]
     with patch("triton_deploy_tools.benchmarks.pipeline_benchmark.time.monotonic", side_effect=[0.0, 0.1, 1.0]):
         collected = _collect_with_timestamps(
             client,
             "out",
-            "bench",
+            b"0-0",
             1,
             10,
             expected_ids={"123-0"},
@@ -30,12 +30,12 @@ def test_collection_retains_source_ids_for_per_request_latency() -> None:
 def test_failed_outcome_is_not_a_successful_benchmark_sample() -> None:
     outcome = Outcome(RawMessage("images", "123-0", {}), "error", reason="model unavailable")
     client = MagicMock()
-    client.xreadgroup.return_value = [(b"out", [(b"456-0", {b"data": encode_outcome(outcome)})])]
+    client.xread.return_value = [(b"out", [(b"456-0", {b"data": encode_outcome(outcome)})])]
     with pytest.raises(ValueError, match="model unavailable"):
         _collect_with_timestamps(
             client,
             "out",
-            "bench",
+            b"0-0",
             1,
             10,
             expected_ids={"123-0"},
