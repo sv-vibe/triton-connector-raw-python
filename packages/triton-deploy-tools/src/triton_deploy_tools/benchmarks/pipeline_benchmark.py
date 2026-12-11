@@ -18,7 +18,7 @@ from triton_deploy_tools._optional import redis_connection
 from triton_deploy_tools.benchmarks.stats import compute_statistics
 from triton_deploy_tools.inference.detection_io import collect_image_paths
 from triton_deploy_tools.models.constants import MILLISECONDS_PER_SECOND
-from triton_deploy_tools.testing.e2e_test import CONSUMER_NAME, POLL_INTERVAL_S, ensure_consumer_group
+from triton_deploy_tools.testing.e2e_test import POLL_INTERVAL_S, output_tail
 from triton_deploy_tools.testing.stream_populator import ImageStreamEntry
 from triton_deploy_tools.testing.stream_writer import PopulateResult, populate_stream
 
@@ -91,7 +91,7 @@ def _requested_success(outcome: Outcome, expected_model: str) -> bool:
 def _collect_with_timestamps(  # noqa: PLR0913 - explicit benchmark collection port.
     redis_client: "redis.Redis",
     output_stream: str,
-    consumer_group: str,
+    cursor: bytes,
     expected_count: int,
     timeout_s: float,
     *,
@@ -107,10 +107,8 @@ def _collect_with_timestamps(  # noqa: PLR0913 - explicit benchmark collection p
     deadline = time.monotonic() + timeout_s
     block_ms = int(POLL_INTERVAL_S * MILLISECONDS_PER_SECOND)
     while len(collect_times) < expected_count and time.monotonic() < deadline:
-        raw_messages: Any = redis_client.xreadgroup(
-            groupname=consumer_group,
-            consumername=CONSUMER_NAME,
-            streams={output_stream: ">"},
+        raw_messages: Any = redis_client.xread(
+            streams={output_stream: cursor},
             count=expected_count - len(collect_times),
             block=block_ms,
         )
@@ -118,11 +116,11 @@ def _collect_with_timestamps(  # noqa: PLR0913 - explicit benchmark collection p
             continue
         for _stream, entries in raw_messages:
             for message_id, fields in entries:
+                cursor = message_id
                 payload = fields.get(b"data")
                 if not isinstance(payload, bytes):
                     raise TypeError("Benchmark result has no MessagePack data field")
                 outcome = decode_outcome(payload)
-                redis_client.xack(output_stream, consumer_group, message_id)
                 source_id = outcome.source.entry_id
                 identity = (outcome.source.stream, source_id)
                 if outcome.source.stream != expected_input_stream:
@@ -147,17 +145,17 @@ def run_pipeline_benchmark(config: PipelineBenchmarkConfig, image_dir: Path) -> 
     """
     image_paths = collect_image_paths(image_dir)
     with closing(redis_connection(config.redis_url)) as redis_client:
-        ensure_consumer_group(redis_client, config.output_stream, config.consumer_group)
         latencies_ms: list[float] = []
         measured_start = 0.0
         for iteration in range(config.warmup_runs + config.num_iterations):
             if iteration == config.warmup_runs:
                 measured_start = time.monotonic()
+            cursor = output_tail(redis_client, config.output_stream)
             pushed = _push_images(redis_client, config.input_stream, image_paths, config.model_name)
             collected = _collect_with_timestamps(
                 redis_client,
                 config.output_stream,
-                config.consumer_group,
+                cursor,
                 len(image_paths),
                 config.timeout_s,
                 expected_ids=set(pushed.message_ids),

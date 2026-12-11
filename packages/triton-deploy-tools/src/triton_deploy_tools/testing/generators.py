@@ -6,7 +6,7 @@ import uuid
 from collections.abc import Iterator
 from pathlib import Path
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from triton_deploy_tools.testing.stream_populator import ImageStreamEntry, InspectionStreamEntry
 
@@ -61,11 +61,11 @@ class InspectionStreamConfig(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    camera_count: int = 3
+    camera_count: int = Field(default=3, ge=1)
     metal_types: tuple[str, ...] = _DEFAULT_METAL_TYPES
     event_type_label: str = "image"
     stream_name: str = "camera_images"
-    max_count: int | None = None
+    max_count: int | None = Field(default=None, ge=1)
 
 
 class InspectionStreamGenerator:
@@ -82,16 +82,16 @@ class InspectionStreamGenerator:
         config: InspectionStreamConfig | None = None,
     ) -> None:
         cfg = config or InspectionStreamConfig()
-        all_images = _collect_images(images_dir)
-        self._images = all_images[: cfg.max_count] if cfg.max_count is not None else all_images
+        self._images = _collect_images(images_dir)
+        self._count = cfg.max_count if cfg.max_count is not None else len(self._images)
         self._camera_count = cfg.camera_count
         self._metal_types = cfg.metal_types
         self._event_type_label = cfg.event_type_label
         self.stream_name = cfg.stream_name
 
     def __call__(self) -> Iterator[InspectionStreamEntry]:
-        """Yield InspectionStreamEntry events indefinitely, cycling through images."""
-        for idx, image_path in enumerate(itertools.cycle(self._images)):
+        """Yield one pass by default or cycle through the sorted inputs to reach the count."""
+        for idx, image_path in enumerate(itertools.islice(itertools.cycle(self._images), self._count)):
             yield InspectionStreamEntry(
                 camera_no=(idx % self._camera_count) + 1,
                 image_path=str(image_path.resolve()),

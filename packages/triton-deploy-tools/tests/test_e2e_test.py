@@ -65,23 +65,8 @@ class TestConnectorE2ETestHarness:
             "redis://localhost:6379",
             decode_responses=False,
         )
-        mock_client.xgroup_create.assert_called_once_with(
-            name="detection_results",
-            groupname="e2e-test",
-            id="0",
-            mkstream=True,
-        )
-
-    @patch("redis.Redis.from_url")
-    def test_creation_group_already_exists(self, mock_from_url: MagicMock) -> None:
-        import redis  # noqa: PLC0415 - lazy command/SDK loading preserves optional integrations
-
-        mock_client = MagicMock()
-        mock_client.xgroup_create.side_effect = redis.exceptions.ResponseError("BUSYGROUP already exists")
-        mock_from_url.return_value = mock_client
-
-        config = E2ETestConfig()
-        ConnectorE2ETestHarness(config)
+        mock_client.xrevrange.assert_called_once_with("detection_results", count=1)
+        mock_client.xgroup_create.assert_not_called()
 
     @patch("redis.Redis.from_url")
     def test_push_test_images(self, mock_from_url: MagicMock, tmp_path: Path) -> None:
@@ -127,7 +112,7 @@ class TestConnectorE2ETestHarness:
             }
         )
 
-        mock_client.xreadgroup.return_value = [
+        mock_client.xread.return_value = [
             (
                 b"detection_results",
                 [
@@ -152,17 +137,13 @@ class TestConnectorE2ETestHarness:
         assert len(results[0].detections) == 1
         assert results[0].detections[0].confidence == pytest.approx(0.9)
 
-        mock_client.xack.assert_called_once_with(
-            "detection_results",
-            "e2e-test",
-            b"msg-1",
-        )
+        mock_client.xack.assert_not_called()
 
     @patch("redis.Redis.from_url")
     def test_collect_results_timeout(self, mock_from_url: MagicMock) -> None:
         mock_client = MagicMock()
         mock_from_url.return_value = mock_client
-        mock_client.xreadgroup.return_value = []
+        mock_client.xread.return_value = []
 
         config = E2ETestConfig(timeout_s=0.5)
         harness = ConnectorE2ETestHarness(config)
@@ -217,7 +198,7 @@ class TestConnectorE2ETestHarness:
             ),
         ]
 
-        mock_client.xreadgroup.side_effect = [batch1, batch2]
+        mock_client.xread.side_effect = [batch1, batch2]
 
         config = E2ETestConfig(timeout_s=5.0)
         harness = ConnectorE2ETestHarness(config)
@@ -246,7 +227,7 @@ class TestConnectorE2ETestHarness:
             }
         )
 
-        mock_client.xreadgroup.return_value = [
+        mock_client.xread.return_value = [
             (
                 b"detection_results",
                 [
@@ -308,6 +289,33 @@ class TestE2ETestCLIParsing:
         subparsers = parser.add_subparsers(dest="command")
         _build_e2e_test_parser(subparsers)
         return parser.parse_args(args)
+
+    @pytest.mark.parametrize(("options", "expected"), [([], 2), (["--count", "1"], 1), (["--count", "3"], 3)])
+    def test_populate_only_stops_and_verifies(self, tmp_path: Path, options: list[str], expected: int) -> None:
+        for name in ("b.jpg", "a.png"):
+            (tmp_path / name).write_bytes(b"image")
+        args = self._parse(
+            ["e2e-test", "--image-dir", str(tmp_path), "-m", "test", "--populate-only", "--verify", *options]
+        )
+        with patch("redis.Redis.from_url") as connect:
+            client = connect.return_value
+            entries = []
+
+            def append(*, fields: dict[str, bytes], **_kwargs: object) -> bytes:
+                assert len(entries) < expected, "producer exceeded its requested count"
+                entry_id = f"{len(entries) + 1}-0".encode()
+                entries.append((entry_id, {k.encode(): v for k, v in fields.items()}))
+                return entry_id
+
+            client.xadd.side_effect = append
+            client.xrange.side_effect = lambda *_, **_kwargs: entries
+            args.func(args)
+            assert len(entries) == expected
+            assert [Path(fields[b"image_path"].decode()).name for _, fields in entries] == ["a.png", "b.jpg", "a.png"][
+                :expected
+            ]
+            client.xrange.assert_called_once()
+            client.close.assert_called_once()
 
     def test_requires_image_dir_and_model(self) -> None:
         with pytest.raises(SystemExit, match="2"):
@@ -386,3 +394,26 @@ def encode_worker_result(legacy: dict[str, object]) -> bytes:
             ),
         )
     )
+
+
+@pytest.mark.parametrize("nonempty", [False, True])
+def test_default_decoder_predictions_round_trip_through_harness(*, nonempty: bool) -> None:
+    import numpy as np  # noqa: PLC0415 - optional pipeline dependencies.
+    from triton_connector.adapters.triton import DefaultPredictionDecoder  # noqa: PLC0415
+    from triton_connector.api import encode_outcome  # noqa: PLC0415
+    from triton_contracts.events import ModelTarget, Outcome, RawMessage  # noqa: PLC0415
+    from triton_contracts.models import ModelSpec  # noqa: PLC0415
+
+    values = np.array([[1, 2, 3, 4, 0.9, 7]] if nonempty else [], dtype=np.float32).reshape((-1, 6))
+    result = DefaultPredictionDecoder().decode(ModelSpec(name="test", labels={7: "cat"}), ModelTarget("test"), values)
+    payload = encode_outcome(Outcome(RawMessage("camera_images", "1-0", {}), "completed", (result,)))
+    with patch("redis.Redis.from_url"):
+        harness = ConnectorE2ETestHarness(E2ETestConfig(model_name="test"))
+        parsed = harness._parse_result_message({b"data": payload}, b"1-0")
+    if nonempty:
+        (box,) = parsed.detections
+        assert (box.x1, box.y1, box.x2, box.y2) == (1, 2, 3, 4)
+        assert box.confidence == pytest.approx(0.9)
+        assert (box.class_id, box.class_name) == (7, "cat")
+    else:
+        assert parsed.detections == []

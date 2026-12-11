@@ -15,16 +15,17 @@ class TestRedisConnectionFailure:
             with pytest.raises(ConnectionError, match="Connection refused"):
                 ConnectorE2ETestHarness(config)
 
-    def test_xgroup_create_raises_non_busygroup(self) -> None:
+    def test_cursor_read_closes_connection_on_error(self) -> None:
         import redis  # noqa: PLC0415 - lazy command/SDK loading preserves optional integrations
 
         mock_client = MagicMock()
-        mock_client.xgroup_create.side_effect = redis.exceptions.ResponseError("ERR unknown command")
+        mock_client.xrevrange.side_effect = redis.exceptions.ResponseError("ERR unknown command")
 
         with patch("redis.Redis.from_url", return_value=mock_client):
             config = E2ETestConfig()
             with pytest.raises(redis.exceptions.ResponseError, match="ERR unknown command"):
                 ConnectorE2ETestHarness(config)
+        mock_client.close.assert_called_once()
 
 
 class TestInvalidImagePreprocessing:
@@ -66,7 +67,7 @@ class TestE2ETimeoutHandling:
     def test_collect_results_timeout_returns_empty(self, mock_from_url: MagicMock) -> None:
         mock_client = MagicMock()
         mock_from_url.return_value = mock_client
-        mock_client.xreadgroup.return_value = []
+        mock_client.xread.return_value = []
 
         config = E2ETestConfig(timeout_s=0.5)
         harness = ConnectorE2ETestHarness(config)
@@ -102,14 +103,14 @@ class TestE2ETimeoutHandling:
         ]
         call_count = 0
 
-        def xreadgroup_side_effect(**_kwargs: object) -> list[object]:
+        def xread_side_effect(**_kwargs: object) -> list[object]:
             nonlocal call_count
             call_count += 1
             if call_count == 1:
                 return single_result
             return []
 
-        mock_client.xreadgroup.side_effect = xreadgroup_side_effect
+        mock_client.xread.side_effect = xread_side_effect
 
         config = E2ETestConfig(timeout_s=1.0)
         harness = ConnectorE2ETestHarness(config)

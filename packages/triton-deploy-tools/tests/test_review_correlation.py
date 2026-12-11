@@ -24,7 +24,7 @@ def test_full_e2e_requires_submitted_stream_ids_and_requested_model(tmp_path: Pa
     (tmp_path / "second.jpg").write_bytes(b"image")
     with patch("redis.Redis.from_url") as connect:
         harness = ConnectorE2ETestHarness(E2ETestConfig(input_stream="images", model_name="requested"))
-        connect.return_value.xreadgroup.side_effect = [
+        connect.return_value.xread.side_effect = [
             [
                 (
                     b"out",
@@ -47,7 +47,7 @@ def test_full_e2e_requires_submitted_stream_ids_and_requested_model(tmp_path: Pa
 def test_full_e2e_raises_when_submitted_set_is_incomplete(tmp_path: Path) -> None:
     (tmp_path / "image.jpg").write_bytes(b"image")
     with patch("redis.Redis.from_url") as connect:
-        connect.return_value.xreadgroup.return_value = []
+        connect.return_value.xread.return_value = []
         harness = ConnectorE2ETestHarness(E2ETestConfig(timeout_s=0.5))
         with (
             patch.object(harness, "push_test_images", return_value=["new-0"]),
@@ -59,7 +59,7 @@ def test_full_e2e_raises_when_submitted_set_is_incomplete(tmp_path: Path) -> Non
 
 def test_pipeline_benchmark_filters_stream_model_and_duplicate_identity() -> None:
     client = MagicMock()
-    client.xreadgroup.side_effect = [
+    client.xread.side_effect = [
         [(b"out", [_entry("foreign", "123-0"), _entry("images", "123-0", "wrong")])],
         [(b"out", [_entry("images", "123-0"), _entry("images", "123-0")])],
     ]
@@ -67,7 +67,7 @@ def test_pipeline_benchmark_filters_stream_model_and_duplicate_identity() -> Non
         result = _collect_with_timestamps(
             client,
             "out",
-            "bench",
+            b"0-0",
             1,
             10,
             expected_ids={"123-0"},
@@ -84,12 +84,12 @@ def test_pipeline_benchmark_measures_requested_success_in_combined_partial_outco
         (ModelResult("requested", "", "detection"), ModelResult("other", "", "classification", error="failed")),
     )
     client = MagicMock()
-    client.xreadgroup.return_value = [(b"out", [(b"output-0", {b"data": encode_outcome(outcome)})])]
+    client.xread.return_value = [(b"out", [(b"output-0", {b"data": encode_outcome(outcome)})])]
     with patch("triton_deploy_tools.benchmarks.pipeline_benchmark.time.monotonic", side_effect=[0, 0.1, 1]):
         result = _collect_with_timestamps(
             client,
             "out",
-            "bench",
+            b"0-0",
             1,
             10,
             expected_ids={"123-0"},
