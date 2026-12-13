@@ -36,6 +36,7 @@ from triton_contracts.models import ModelSpec
 from triton_deploy_tools._algorithms.classification.preprocessing import CenterCropPreprocessor
 from triton_deploy_tools._algorithms.detection.preprocessing import LetterBoxPreprocessor
 from triton_deploy_tools.export.worker import PROFILES, build_worker_pipeline
+from triton_deploy_tools.models import TritonDataType
 from tritonclient import grpc
 
 pytestmark = [pytest.mark.gpu, pytest.mark.integration]
@@ -125,7 +126,13 @@ def _copy_repository(command: list[str], container: str, root: Path) -> None:
 
 def _write_half_pipeline(root: Path, profile: str) -> None:
     _write_model(root, "fixture_half", nms=True, half=True)
-    build_worker_pipeline(root, "fixture_half", profile=profile, half=True)
+    build_worker_pipeline(
+        root,
+        "fixture_half",
+        profile=profile,
+        inference_input_dtype=TritonDataType.TYPE_FP16,
+        inference_output_dtype=TritonDataType.TYPE_FP16,
+    )
 
 
 @pytest.fixture(scope="module", params=["25.03", "26.09"])

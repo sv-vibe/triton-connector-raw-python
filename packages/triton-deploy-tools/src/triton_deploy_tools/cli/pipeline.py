@@ -20,12 +20,11 @@ def build_parser(subparsers: SubParsers) -> None:
     parser.add_argument("--target-size", type=parse_image_size, default=640)
     parser.add_argument("--end2end", action="store_true", help="Inference already returns [1,N,6] detections")
     parser.add_argument("--decoder-affine", action="store_true", help="Pin mixed decoder threads to CPU cores")
-    parser.add_argument("--half", action="store_true", help="Inference input/output are FP16")
     parser.add_argument("--num-classes", type=int, default=1000)
     parser.add_argument("--inference-input", default=None)
     parser.add_argument("--inference-output", default=None)
-    parser.add_argument("--inference-input-dtype", choices=["fp16", "fp32"], default=None)
-    parser.add_argument("--inference-output-dtype", choices=["fp16", "fp32"], default=None)
+    parser.add_argument("--inference-input-dtype", choices=["fp16", "fp32"], default="fp32")
+    parser.add_argument("--inference-output-dtype", choices=["fp16", "fp32"], default="fp32")
     parser.add_argument("--dali-num-threads", type=int, default=4)
     parser.add_argument("--dali-prefetch-queue-depth", type=int, default=2)
     parser.add_argument("--preprocess-instance-count", type=int, default=1)
@@ -48,13 +47,8 @@ def run(args: argparse.Namespace) -> None:
         num_classes=args.num_classes,
         inference_input=args.inference_input,
         inference_output=args.inference_output,
-        half=args.half,
-        inference_input_dtype=(
-            TritonDataType(f"TYPE_{args.inference_input_dtype.upper()}") if args.inference_input_dtype else None
-        ),
-        inference_output_dtype=(
-            TritonDataType(f"TYPE_{args.inference_output_dtype.upper()}") if args.inference_output_dtype else None
-        ),
+        inference_input_dtype=TritonDataType(f"TYPE_{args.inference_input_dtype.upper()}"),
+        inference_output_dtype=TritonDataType(f"TYPE_{args.inference_output_dtype.upper()}"),
         decoder_affine=args.decoder_affine,
         dali_num_threads=args.dali_num_threads,
         dali_prefetch_queue_depth=args.dali_prefetch_queue_depth,

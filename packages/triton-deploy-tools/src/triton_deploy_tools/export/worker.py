@@ -1,12 +1,12 @@
 """Build encoded-image ensembles matching the public worker model contract.
 
-Legacy builders remain available for clients that supply external geometry.
 These builders carry geometry internally so the worker sends only encoded bytes.
 """
 
 import json
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
+from typing import Literal, TypedDict, Unpack
 
 from pydantic import BaseModel
 from triton_contracts.models import ModelSpec
@@ -120,16 +120,47 @@ def _validate_nms(nms: NmsModelConfig | None, kind: str, *, end2end: bool) -> No
         raise ValueError("Explicit NMS configuration requires non-end-to-end detection")
 
 
-def _inference_dtype(dtype: TritonDataType | None, *, half: bool) -> TritonDataType:
-    if dtype is None:
-        return TritonDataType.TYPE_FP16 if half else TritonDataType.TYPE_FP32
+def _inference_dtype(dtype: TritonDataType) -> TritonDataType:
     if dtype not in {TritonDataType.TYPE_FP16, TritonDataType.TYPE_FP32}:
         raise ValueError("Inference tensors support FP16 or FP32 only")
     return dtype
 
 
-def build_worker_pipeline(  # noqa: PLR0913, PLR0915 - one ordered repository builder for all worker stages.
-    repository_root: Path,
+@dataclass(frozen=True)
+class WorkerPipelinePlan:
+    """Complete model graph and script choices before repository writes."""
+
+    manifest: ModelSpec
+    profile: TritonProfile
+    preprocessing: TritonModelConfig
+    dali: DaliPipelineConfig
+    postprocessors: tuple[tuple[TritonModelConfig, str], ...]
+    ensemble: TritonModelConfig
+
+
+class WorkerPipelineOptions(TypedDict, total=False):
+    """Independent model I/O and deployment parameters for the repository writer."""
+
+    kind: Literal["detection", "classification"]
+    profile: Literal["25.03", "26.09"]
+    target_size: tuple[int, int]
+    end2end: bool
+    nms: NmsModelConfig | None
+    num_classes: int
+    inference_input: str | None
+    inference_output: str | None
+    inference_input_dtype: TritonDataType
+    inference_output_dtype: TritonDataType
+    decoder_affine: bool
+    dali_num_threads: int
+    dali_prefetch_queue_depth: int
+    preprocess_instance_count: int
+    nms_instance_count: int
+    rescale_instance_count: int
+    classification_instance_count: int
+
+
+def plan_worker_pipeline(  # noqa: PLR0913 - explicit worker graph options.
     inference_name: str,
     *,
     kind: Literal["detection", "classification"] = "detection",
@@ -140,9 +171,8 @@ def build_worker_pipeline(  # noqa: PLR0913, PLR0915 - one ordered repository bu
     num_classes: int = 1000,
     inference_input: str | None = None,
     inference_output: str | None = None,
-    half: bool = False,
-    inference_input_dtype: TritonDataType | None = None,
-    inference_output_dtype: TritonDataType | None = None,
+    inference_input_dtype: TritonDataType = TritonDataType.TYPE_FP32,
+    inference_output_dtype: TritonDataType = TritonDataType.TYPE_FP32,
     decoder_affine: bool = False,
     dali_num_threads: int = 4,
     dali_prefetch_queue_depth: int = 2,
@@ -150,17 +180,11 @@ def build_worker_pipeline(  # noqa: PLR0913, PLR0915 - one ordered repository bu
     nms_instance_count: int = 1,
     rescale_instance_count: int = 1,
     classification_instance_count: int = 1,
-) -> ModelSpec:
-    """Write DALI and postprocessing models around an existing exported model.
-
-    Detection inference tensors use standard YOLO [1,4+C,N] or end-to-end
-    [1,N,6] format. Classification uses ImageNet resize/crop/normalization.
-    The returned manifest is directly usable in worker configuration.
-    Explicit inference dtypes override the legacy ``half`` fallback independently.
-    """
+) -> WorkerPipelinePlan:
+    """Validate all stages and plan a graph without reading or writing files."""
     _validate_nms(nms, kind, end2end=end2end)
-    input_dtype = _inference_dtype(inference_input_dtype, half=half)
-    output_dtype = _inference_dtype(inference_output_dtype, half=half)
+    input_dtype = _inference_dtype(inference_input_dtype)
+    output_dtype = _inference_dtype(inference_output_dtype)
     if profile not in PROFILES:
         raise ValueError(f"Unsupported Triton profile: {profile}")
     if min(target_size) <= 0 or num_classes <= 0:
@@ -169,6 +193,7 @@ def build_worker_pipeline(  # noqa: PLR0913, PLR0915 - one ordered repository bu
         raise ValueError("Postprocessing instance counts must be positive")
     dali_config = DaliPipelineConfig(
         target_size=target_size,
+        output_data_type=input_dtype,
         decoder_affine=decoder_affine,
         num_threads=dali_num_threads,
         prefetch_queue_depth=dali_prefetch_queue_depth,
@@ -197,12 +222,7 @@ def build_worker_pipeline(  # noqa: PLR0913, PLR0915 - one ordered repository bu
         instance_kind=TritonInstanceKind.KIND_GPU,
         instance_count=preprocess_instance_count,
     )
-    pre_dir = _write_config(repository_root, preprocessing_config)
-    script = _classification_script(dali_config) if kind == "classification" else _detection_script(dali_config)
-    if input_dtype == TritonDataType.TYPE_FP16:
-        script = script.replace("dtype=types.FLOAT,", "dtype=types.FLOAT16,")
-        script = script.replace('output_layout="CHW", dtype=types.FLOAT)', 'output_layout="CHW", dtype=types.FLOAT16)')
-    (pre_dir / "1" / "dali.py").write_text(script)
+    postprocessors: list[tuple[TritonModelConfig, str]] = []
     steps = [
         _step(preprocess, {"INPUT_0": "INPUT_IMAGE"}, output_map),
         _step(inference_name, {input_name: "preprocessed"}, {raw_output: "raw"}),
@@ -218,10 +238,7 @@ def build_worker_pipeline(  # noqa: PLR0913, PLR0915 - one ordered repository bu
             instance_kind=TritonInstanceKind.KIND_CPU,
             instance_count=classification_instance_count,
         )
-        post_dir = _write_config(repository_root, classification_config)
-        (post_dir / "1" / "model.py").write_text(
-            (Path(__file__).parent / "scripts" / "classification_postprocess.py").read_text(),
-        )
+        postprocessors.append((classification_config, "classification_postprocess.py"))
         steps.append(_step(postprocess_name, {"INPUT_LOGITS": "raw"}, {"OUTPUT_CLASSIFICATION": output}))
     if kind == "detection":
         rescale_name = f"{inference_name}_worker_rescale"
@@ -244,21 +261,15 @@ def build_worker_pipeline(  # noqa: PLR0913, PLR0915 - one ordered repository bu
             instance_kind=TritonInstanceKind.KIND_CPU,
             instance_count=rescale_instance_count,
         )
-        rescale_dir = _write_config(repository_root, rescale_config)
-        (rescale_dir / "1" / "model.py").write_text(
-            (Path(__file__).parent / "scripts" / "rescale_postprocess.py").read_text()
-        )
+        postprocessors.append((rescale_config, "rescale_postprocess.py"))
         rescale_input = "raw"
         if not end2end:
             nms_config = build_nms_model_config(nms or NmsModelConfig()).model_copy(
                 update={"name": f"{inference_name}_worker_nms", "instance_count": nms_instance_count},
             )
             nms_config.inputs[0] = nms_config.inputs[0].model_copy(update={"data_type": output_dtype})
-            nms_dir = _write_config(repository_root, nms_config)
-            (nms_dir / "1" / "model.py").write_text(
-                (Path(__file__).parent / "scripts" / "nms_postprocess.py").read_text(),
-            )
-            steps.append(_step(nms_dir.name, {"INPUT_0": "raw"}, {"OUTPUT_0": "filtered"}))
+            postprocessors.append((nms_config, "nms_postprocess.py"))
+            steps.append(_step(nms_config.name, {"INPUT_0": "raw"}, {"OUTPUT_0": "filtered"}))
             rescale_input = "filtered"
         steps.append(
             _step(
@@ -275,8 +286,37 @@ def build_worker_pipeline(  # noqa: PLR0913, PLR0915 - one ordered repository bu
         outputs=[_tensor(output, [num_classes] if kind == "classification" else [-1, 6])],
         ensemble_scheduling=steps,
     )
-    ensemble_dir = _write_config(repository_root, config)
-    manifest = ModelSpec(name=name, kind=kind, output_name=output, input_shape=(1, -1))
-    (ensemble_dir / "manifest.json").write_text(manifest.model_dump_json(indent=2))
-    (ensemble_dir / "profile.json").write_text(json.dumps(PROFILES[profile].model_dump(), indent=2))
-    return manifest
+    return WorkerPipelinePlan(
+        manifest=ModelSpec(name=name, kind=kind, output_name=output, input_shape=(1, -1)),
+        profile=PROFILES[profile],
+        preprocessing=preprocessing_config,
+        dali=dali_config,
+        postprocessors=tuple(postprocessors),
+        ensemble=config,
+    )
+
+
+def write_worker_pipeline(repository_root: Path, plan: WorkerPipelinePlan) -> ModelSpec:
+    """Materialize one validated plan, resolving packaged templates before creating files."""
+    script = (
+        _classification_script(plan.dali) if plan.manifest.kind == "classification" else _detection_script(plan.dali)
+    )
+    if plan.manifest.kind == "classification" and plan.dali.output_data_type == TritonDataType.TYPE_FP16:
+        script = script.replace('output_layout="CHW", dtype=types.FLOAT)', 'output_layout="CHW", dtype=types.FLOAT16)')
+    sources = [(model, (Path(__file__).parent / "scripts" / code).read_text()) for model, code in plan.postprocessors]
+    pre_dir = _write_config(repository_root, plan.preprocessing)
+    (pre_dir / "1" / "dali.py").write_text(script)
+    for model, source in sources:
+        directory = _write_config(repository_root, model)
+        (directory / "1" / "model.py").write_text(source)
+    ensemble_dir = _write_config(repository_root, plan.ensemble)
+    (ensemble_dir / "manifest.json").write_text(plan.manifest.model_dump_json(indent=2))
+    (ensemble_dir / "profile.json").write_text(json.dumps(plan.profile.model_dump(), indent=2))
+    return plan.manifest
+
+
+def build_worker_pipeline(
+    repository_root: Path, inference_name: str, **options: Unpack[WorkerPipelineOptions]
+) -> ModelSpec:
+    """Plan and write an encoded-image pipeline. Inference input and output default to FP32 independently."""
+    return write_worker_pipeline(repository_root, plan_worker_pipeline(inference_name, **options))
