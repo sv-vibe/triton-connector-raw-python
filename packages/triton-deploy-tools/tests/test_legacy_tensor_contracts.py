@@ -62,6 +62,9 @@ def test_convert_generated_edges_match(  # noqa: PLR0913 - tensor-graph paramete
         text_format.Parse(path.read_text(), parsed)
         configs[parsed.name] = parsed
     ensemble = next(value for value in configs.values() if value.platform == "ensemble")
+    if rescale:
+        assert [tensor.name for tensor in ensemble.input] == ["INPUT_IMAGE"]
+        assert (tmp_path / "detector_worker" / "manifest.json").exists()
     wires = {tensor.name: _physical_tensor(ensemble, tensor) for tensor in ensemble.input}
     wires.update({tensor.name: _physical_tensor(ensemble, tensor) for tensor in ensemble.output})
     for step in ensemble.ensemble_scheduling.step:
@@ -111,10 +114,10 @@ def test_mixed_precision_exports_use_distinct_typed_auxiliary_models(
         ("detector_trt", model_config_pb2.TYPE_FP16),
     ]:
         ensemble = model_config_pb2.ModelConfig()
-        text_format.Parse((tmp_path / f"{name}_dali_nms_rescale_ensemble" / "config.pbtxt").read_text(), ensemble)
+        text_format.Parse((tmp_path / f"{name}_worker" / "config.pbtxt").read_text(), ensemble)
         auxiliary_name = ensemble.ensemble_scheduling.step[2].model_name
         auxiliary = model_config_pb2.ModelConfig()
         text_format.Parse((tmp_path / auxiliary_name / "config.pbtxt").read_text(), auxiliary)
         assert auxiliary.input[0].data_type == expected_dtype
-        assert auxiliary_name == f"{name}_nms_postprocess"
-        assert ensemble.ensemble_scheduling.step[-1].model_name == f"{name}_rescale_postprocess"
+        assert auxiliary_name == f"{name}_worker_nms"
+        assert ensemble.ensemble_scheduling.step[-1].model_name == f"{name}_worker_rescale"

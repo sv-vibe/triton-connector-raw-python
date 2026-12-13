@@ -71,24 +71,16 @@ def test_worker_uses_each_inference_dtype_independently(
         assert _tensor_dtype(tmp_path, "", "OUTPUT_DETECTIONS") == "TYPE_FP32"
 
 
-@pytest.mark.parametrize("half", [False, True])
-@pytest.mark.parametrize("explicit", ["input", "output", "both", "neither"])
-def test_explicit_dtype_overrides_only_its_legacy_half_fallback(tmp_path: Path, *, half: bool, explicit: str) -> None:
-    # Select the opposite precision to expose precedence independently on each side.
-    override = TritonDataType.TYPE_FP32 if half else TritonDataType.TYPE_FP16
-    fallback = "TYPE_FP16" if half else "TYPE_FP32"
-    build_worker_pipeline(
-        tmp_path,
-        "sample",
-        half=half,
-        inference_input_dtype=override if explicit in {"input", "both"} else None,
-        inference_output_dtype=override if explicit in {"output", "both"} else None,
-    )
-    expected_input = override.value if explicit in {"input", "both"} else fallback
-    expected_output = override.value if explicit in {"output", "both"} else fallback
-    assert _tensor_dtype(tmp_path, "_preprocess", "OUTPUT_0") == expected_input
-    assert _normalization_dtype(tmp_path) == ("FLOAT16" if expected_input == "TYPE_FP16" else "FLOAT")
-    assert _tensor_dtype(tmp_path, "_nms", "INPUT_0") == expected_output
+@pytest.mark.parametrize("explicit", ["input", "output", "neither"])
+def test_unspecified_dtype_defaults_to_fp32(tmp_path: Path, explicit: str) -> None:
+    if explicit == "input":
+        build_worker_pipeline(tmp_path, "sample", inference_input_dtype=TritonDataType.TYPE_FP16)
+    elif explicit == "output":
+        build_worker_pipeline(tmp_path, "sample", inference_output_dtype=TritonDataType.TYPE_FP16)
+    else:
+        build_worker_pipeline(tmp_path, "sample")
+    assert _tensor_dtype(tmp_path, "_preprocess", "OUTPUT_0") == ("TYPE_FP16" if explicit == "input" else "TYPE_FP32")
+    assert _tensor_dtype(tmp_path, "_nms", "INPUT_0") == ("TYPE_FP16" if explicit == "output" else "TYPE_FP32")
 
 
 @pytest.mark.parametrize("argument", ["inference_input_dtype", "inference_output_dtype"])
@@ -117,7 +109,6 @@ def test_cli_sets_independent_inference_dtypes(tmp_path: Path, input_dtype: str,
             str(tmp_path),
             "--model",
             "sample",
-            "--half",
             "--inference-input-dtype",
             input_dtype,
             "--inference-output-dtype",
@@ -127,3 +118,32 @@ def test_cli_sets_independent_inference_dtypes(tmp_path: Path, input_dtype: str,
         main()
     assert _tensor_dtype(tmp_path, "_preprocess", "OUTPUT_0") == f"TYPE_{input_dtype.upper()}"
     assert _tensor_dtype(tmp_path, "_nms", "INPUT_0") == f"TYPE_{output_dtype.upper()}"
+
+
+def test_planning_defers_file_access_until_materialization(tmp_path: Path) -> None:
+    from triton_deploy_tools.export.worker import plan_worker_pipeline, write_worker_pipeline  # noqa: PLC0415
+
+    with (
+        patch.object(Path, "read_text", side_effect=AssertionError),
+        patch.object(Path, "mkdir", side_effect=AssertionError),
+    ):
+        plan = plan_worker_pipeline("sample", inference_output_dtype=TritonDataType.TYPE_FP16)
+    assert plan.manifest.name == "sample_worker"
+    assert plan.preprocessing.outputs[0].data_type == TritonDataType.TYPE_FP32
+    assert write_worker_pipeline(tmp_path, plan) == plan.manifest
+    assert _tensor_dtype(tmp_path, "_nms", "INPUT_0") == "TYPE_FP16"
+
+
+def test_pipeline_rejects_removed_half_switch(tmp_path: Path) -> None:
+    from triton_deploy_tools.__main__ import main  # noqa: PLC0415
+
+    with (
+        patch(
+            "sys.argv",
+            ["triton-deploy-tools", "pipeline", "--repository-root", str(tmp_path), "--model", "a", "--half"],
+        ),
+        pytest.raises(SystemExit) as exc,
+    ):
+        main()
+    assert exc.value.code == 2
+    assert not list(tmp_path.iterdir())

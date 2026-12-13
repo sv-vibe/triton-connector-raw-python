@@ -241,7 +241,6 @@ def prepare_repository(
         name,
         profile=config.profile,
         target_size=config.target_size,
-        half=candidate.precision == "fp16",
         inference_input_dtype=input_spec.data_type,
         inference_output_dtype=output_spec.data_type,
         nms=nms,

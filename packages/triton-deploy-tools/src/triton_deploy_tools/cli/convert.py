@@ -2,6 +2,7 @@
 
 import argparse
 from pathlib import Path
+from typing import Literal
 
 from loguru import logger
 
@@ -112,7 +113,7 @@ def build_parser(subparsers: SubParsers) -> None:
         "--rescale",
         action="store_true",
         default=False,
-        help="Also generate rescale postprocess model",
+        help="Generate a rescale model (with --dali, emit a self-contained worker ensemble)",
     )
     convert_parser.add_argument(
         "--trt-optimize",
@@ -151,6 +152,9 @@ def build_parser(subparsers: SubParsers) -> None:
     convert_parser.add_argument("--dali-prefetch-queue-depth", type=int, default=2)
     convert_parser.add_argument("--preprocess-instance-count", type=int, default=1)
     convert_parser.add_argument("--nms-instance-count", type=int, default=1)
+    convert_parser.add_argument(
+        "--profile", choices=["25.03", "26.09"], default="26.09", help="Server profile for --dali --rescale"
+    )
     convert_parser.add_argument("--rescale-instance-count", type=int, default=1)
     convert_parser.set_defaults(func=run)
 
@@ -170,6 +174,7 @@ def _generate_postprocess_models(  # noqa: PLR0913
     preprocess_instance_count: int = 1,
     nms_instance_count: int = 1,
     rescale_instance_count: int = 1,
+    profile: Literal["25.03", "26.09"] = "26.09",
 ) -> None:
     """Generate NMS, rescale, and DALI ensemble models after export."""
     from triton_deploy_tools.export.dali import (  # noqa: PLC0415 - deferred conversion pipeline.
@@ -186,12 +191,32 @@ def _generate_postprocess_models(  # noqa: PLR0913
         RESCALE_MODEL_NAME,
         build_rescale_model_directory,
     )
+    from triton_deploy_tools.export.worker import build_worker_pipeline  # noqa: PLC0415 - deferred pipeline.
     from triton_deploy_tools.models import TritonDataType  # noqa: PLC0415 - deferred conversion pipeline.
 
     if generate_dali and generate_rescale and not generate_nms and not end2end:
         raise ValueError("Standard YOLO rescaling requires NMS; add --nms or use --end2end")
     for model_dir in exported_dirs:
         contract = read_model_io(model_dir / "config.pbtxt", target_size, end2end=end2end)
+        if generate_dali and generate_rescale:
+            build_worker_pipeline(
+                repository_root,
+                model_dir.name,
+                target_size=target_size,
+                profile=profile,
+                end2end=end2end,
+                inference_input=contract.input_tensor.name,
+                inference_output=contract.output_tensor.name,
+                inference_input_dtype=contract.input_tensor.data_type,
+                inference_output_dtype=contract.output_tensor.data_type,
+                decoder_affine=decoder_affine,
+                dali_num_threads=dali_num_threads,
+                dali_prefetch_queue_depth=dali_prefetch_queue_depth,
+                preprocess_instance_count=preprocess_instance_count,
+                nms_instance_count=nms_instance_count,
+                rescale_instance_count=rescale_instance_count,
+            )
+            continue
         # Model ownership must survive separate conversion calls into the same repository.
         prefix = f"{model_dir.name}_"
         nms_model_name: str | None = None
@@ -206,7 +231,6 @@ def _generate_postprocess_models(  # noqa: PLR0913
                 ),
             )
         effective_nms = None if end2end else nms_model_name
-        rescale_model_name: str | None = None
         if generate_rescale:
             rescale_model_name = prefix + RESCALE_MODEL_NAME
             build_rescale_model_directory(
@@ -227,7 +251,6 @@ def _generate_postprocess_models(  # noqa: PLR0913
                     instance_count=preprocess_instance_count,
                 ),
                 nms_model_name=effective_nms,
-                rescale_model_name=rescale_model_name,
             )
 
 
@@ -291,6 +314,7 @@ def run(args: argparse.Namespace) -> None:
     _generate_postprocess_models(
         repository_root,
         exported_dirs,
+        profile=args.profile,
         generate_nms=args.nms,
         generate_rescale=args.rescale,
         generate_dali=args.dali_ensemble,

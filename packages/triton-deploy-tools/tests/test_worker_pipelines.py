@@ -9,6 +9,7 @@ import pytest
 from triton_deploy_tools.export.nms import NmsModelConfig
 from triton_deploy_tools.export.worker import build_worker_pipeline
 from triton_deploy_tools.inference.client import TritonInferenceClient
+from triton_deploy_tools.models import TritonDataType
 
 
 @pytest.mark.parametrize("profile", ["25.03", "26.09"])
@@ -112,7 +113,14 @@ def test_generated_worker_repository_passes_structure_validation(tmp_path: Path)
 
 @pytest.mark.parametrize("kind", ["detection", "classification"])
 def test_fp16_inference_has_explicit_dtype_and_fp32_worker_output(tmp_path: Path, kind: str) -> None:
-    manifest = build_worker_pipeline(tmp_path, "sample", kind=kind, half=True, end2end=True)
+    manifest = build_worker_pipeline(
+        tmp_path,
+        "sample",
+        kind=kind,
+        inference_input_dtype=TritonDataType.TYPE_FP16,
+        inference_output_dtype=TritonDataType.TYPE_FP16,
+        end2end=True,
+    )
     preprocessing = (tmp_path / "sample_worker_preprocess" / "config.pbtxt").read_text()
     script = (tmp_path / "sample_worker_preprocess" / "1" / "dali.py").read_text()
     output = (tmp_path / manifest.name / "config.pbtxt").read_text()
